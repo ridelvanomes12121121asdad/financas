@@ -3,8 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Controle da Lavagem</title>
+<meta name="theme-color" content="#0b2a3f">
+<title>Painel da Lavagem e Planilha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+  /* =========================================
+     ESTILOS DO PAINEL
+     ========================================= */
   :root {
     --bg: #eef3f6;
     --card: #ffffff;
@@ -43,305 +50,54 @@
   }
   main { max-width: 560px; margin: 0 auto; padding: 16px; }
 
-  .topo-tela {
-    padding: 4px 0 18px;
-    margin-bottom: 20px;
-    border-bottom: 1px solid var(--line);
-  }
-  .topo-tela h1 {
-    font-size: 34px;
-    margin: 0 0 12px;
-    line-height: 1.1;
-    font-weight: 700;
-  }
-  .topo-tela .data-destaque {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--brand);
-    margin: 0 0 8px;
-    letter-spacing: 0.01em;
-  }
-  .topo-tela .data-destaque small {
-    display: block;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--mut);
-    margin-top: 4px;
-  }
-  .topo-tela .subtitulo {
-    color: var(--mut);
-    margin: 0;
-    font-size: 16px;
-  }
-
-  .nome-pessoa {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin: 0 0 14px;
-  }
-  .nome-pessoa .barra {
-    width: 8px;
-    height: 46px;
-    border-radius: 4px;
-    flex: none;
-  }
+  .topo-tela { padding: 4px 0 18px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .topo-tela h1 { font-size: 34px; margin: 0 0 12px; line-height: 1.1; font-weight: 700; }
+  .topo-tela .data-destaque { font-size: 20px; font-weight: 700; color: var(--brand); margin: 0 0 8px; letter-spacing: 0.01em; }
+  .topo-tela .data-destaque small { display: block; font-size: 14px; font-weight: 500; color: var(--mut); margin-top: 4px; }
+  
+  .nome-pessoa { display: flex; align-items: center; gap: 14px; margin: 0 0 14px; }
+  .nome-pessoa .barra { width: 8px; height: 46px; border-radius: 4px; flex: none; }
   .nome-pessoa h1 { margin: 0; font-size: 34px; }
 
   .stack { display: grid; gap: 12px; }
-
-  .big {
-    min-height: 88px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--card);
-    color: var(--ink);
-    font: inherit;
-    font-size: 26px;
-    font-weight: 700;
-    box-shadow: inset 0 0 0 2px var(--line);
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: manipulation;
-    cursor: pointer;
-  }
+  .big { min-height: 88px; border: 0; border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: 26px; font-weight: 700; box-shadow: inset 0 0 0 2px var(--line); user-select: none; touch-action: manipulation; cursor: pointer; }
   .big:active { transform: scale(0.97); }
   .big small { display: block; font-size: 15px; font-weight: 500; opacity: 0.85; }
 
   .nome { color: #fff; box-shadow: none; }
   .ida { background: #334155; color: #fff; box-shadow: none; margin-top: 8px; }
   .hist { background: #475569; color: #fff; box-shadow: none; margin-top: 4px; }
+  .planilha-btn { background: #8b5cf6; color: #fff; box-shadow: none; margin-top: 4px; display: none; } /* Escondido por padrão até a tabela ser gerada */
+  .planilha-btn.visivel { display: block; }
+  
   .t { color: #fff; box-shadow: none; min-height: 72px; font-size: 23px; }
   .novo { background: var(--novo); }
   .teste { background: var(--teste); }
   .of { background: var(--of); }
   .show { background: var(--show); }
   .outros { background: var(--outros); }
-  .t.off { opacity: 0.35; }
 
-  /* Faixa que mostra o tipo de veículo escolhido */
-  .tipo-atual {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: var(--card);
-    border: 2px solid var(--line);
-    border-left: 10px solid var(--c, var(--brand));
-    border-radius: 14px;
-    padding: 16px 18px;
-    font-size: 24px;
-    font-weight: 700;
-    color: var(--c, var(--ink));
-    margin-bottom: 6px;
-  }
-  .tipo-atual .bolinha {
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
-    background: var(--c, var(--brand));
-    flex: none;
-  }
+  .tipo-atual { display: flex; align-items: center; gap: 14px; background: var(--card); border: 2px solid var(--line); border-left: 10px solid var(--c, var(--brand)); border-radius: 14px; padding: 16px 18px; font-size: 24px; font-weight: 700; color: var(--c, var(--ink)); margin-bottom: 6px; }
+  .tipo-atual .bolinha { width: 18px; height: 18px; border-radius: 5px; background: var(--c, var(--brand)); flex: none; }
 
-  .back {
-    background: none;
-    border: 0;
-    color: var(--brand);
-    font: inherit;
-    font-weight: 600;
-    padding: 8px 0;
-    cursor: pointer;
-  }
+  .back { background: none; border: 0; color: var(--brand); font: inherit; font-weight: 600; padding: 8px 0; cursor: pointer; }
+  .rotulo { display: block; font-size: 16px; font-weight: 700; color: var(--ink); margin: 22px 0 8px; }
 
-  .rotulo {
-    display: block;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--ink);
-    margin: 22px 0 8px;
-  }
-
-  input {
-    width: 100%;
-    font: inherit;
-    font-size: 40px;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-align: center;
-    text-transform: uppercase;
-    padding: 14px;
-    border-radius: 12px;
-    border: 2px solid var(--line);
-    background: var(--card);
-    color: var(--ink);
-  }
+  input { width: 100%; font: inherit; font-size: 40px; font-weight: 700; letter-spacing: 0.2em; text-align: center; text-transform: uppercase; padding: 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); }
   input.placa { letter-spacing: 0.2em; text-align: center; text-transform: uppercase; }
-  input.carro {
-    font-size: 22px;
-    letter-spacing: normal;
-    text-align: left;
-    text-transform: none;
-    font-weight: 600;
-    padding: 16px 14px;
-  }
-  input.busca {
-    font-size: 20px;
-    letter-spacing: normal;
-    text-align: left;
-    text-transform: none;
-    font-weight: 600;
-    padding: 14px 16px 14px 46px;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%235d7280' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-3.5-3.5'/></svg>");
-    background-repeat: no-repeat;
-    background-position: 14px center;
-    background-size: 22px;
-  }
-  input.obs {
-    font-size: 18px;
-    letter-spacing: normal;
-    text-align: left;
-    text-transform: none;
-    font-weight: 500;
-    padding: 16px 14px;
-    font-family: "Segoe UI", system-ui, sans-serif;
-  }
-  .save {
-    width: 100%;
-    margin-top: 22px;
-    padding: 18px;
-    border: 0;
-    border-radius: 12px;
-    background: var(--brand);
-    color: var(--on);
-    font: inherit;
-    font-size: 22px;
-    font-weight: 700;
-    cursor: pointer;
-  }
+  input.carro { font-size: 22px; letter-spacing: normal; text-align: left; text-transform: none; font-weight: 600; padding: 16px 14px; }
+  input.busca { font-size: 20px; letter-spacing: normal; text-align: left; text-transform: none; font-weight: 600; padding: 14px 16px 14px 46px; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%235d7280' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-3.5-3.5'/></svg>"); background-repeat: no-repeat; background-position: 14px center; background-size: 22px; }
+  input.obs { font-size: 18px; letter-spacing: normal; text-align: left; text-transform: none; font-weight: 500; padding: 16px 14px; font-family: "Segoe UI", system-ui, sans-serif; }
+  .save { width: 100%; margin-top: 22px; padding: 18px; border: 0; border-radius: 12px; background: var(--brand); color: var(--on); font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
   .save:disabled { opacity: 0.5; }
 
-  .btn-falta {
-    width: 100%;
-    margin-top: 16px;
-    padding: 16px;
-    border: 2px dashed var(--of);
-    border-radius: 12px;
-    background: transparent;
-    color: var(--of);
-    font: inherit;
-    font-size: 20px;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-  }
+  .btn-falta { width: 100%; margin-top: 16px; padding: 16px; border: 2px dashed var(--of); border-radius: 12px; background: transparent; color: var(--of); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
   .btn-falta:active { transform: scale(0.97); background: color-mix(in srgb, var(--of) 5%, transparent); }
   .btn-falta:disabled { opacity: 0.5; border-style: solid; }
 
-  .marcadores {
-    display: grid;
-    gap: 10px;
-    margin-top: 6px;
-  }
-  .marcadores label {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: var(--card);
-    border: 2px solid var(--line);
-    border-radius: 12px;
-    padding: 14px 16px;
-    cursor: pointer;
-    font-size: 18px;
-    font-weight: 700;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  .marcadores label .caixa {
-    width: 26px;
-    height: 26px;
-    border-radius: 7px;
-    border: 2px solid var(--line);
-    background: var(--card);
-    display: grid;
-    place-items: center;
-    flex: none;
-    transition: background .12s, border-color .12s;
-  }
-  .marcadores label .caixa::after {
-    content: "";
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-    background: transparent;
-    transition: background .12s;
-  }
-  .marcadores label.marcado {
-    border-color: var(--brand);
-    background: color-mix(in srgb, var(--brand) 8%, var(--card));
-  }
-  .marcadores label.marcado .caixa {
-    border-color: var(--brand);
-    background: var(--brand);
-  }
-  .marcadores label.marcado .caixa::after {
-    background: var(--on);
-  }
-
-  .filtros-tipo {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-  }
-  .filtros-tipo button {
-    border: 2px solid var(--line);
-    background: var(--card);
-    color: var(--ink);
-    border-radius: 99px;
-    padding: 8px 14px;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .filtros-tipo button .cor {
-    width: 10px; height: 10px; border-radius: 3px; flex: none;
-    background: var(--c, transparent);
-  }
-  .filtros-tipo button .cont {
-    font-size: 13px;
-    font-weight: 700;
-    background: var(--soft, #e8eef2);
-    color: var(--mut);
-    padding: 1px 7px;
-    border-radius: 99px;
-    min-width: 22px;
-    text-align: center;
-  }
-  .filtros-tipo button.on {
-    border-color: var(--c, var(--brand));
-    background: color-mix(in srgb, var(--c, var(--brand)) 12%, var(--card));
-  }
-  .filtros-tipo button.on .cont {
-    background: var(--c, var(--brand));
-    color: #fff;
-  }
-
   .sec { background: var(--card); border-radius: 12px; padding: 4px 14px; margin-top: 18px; }
   .sec h3 { margin: 10px 0 0; font-size: 19px; }
-  .row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--line);
-  }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
   .row small { display: block; color: var(--mut); }
   .row .det { color: var(--brand); font-weight: 700; }
@@ -350,228 +106,369 @@
   .ed { color: var(--brand); }
   .del { color: var(--of); }
 
-  .msg {
-    background: var(--card);
-    border: 2px dashed var(--line);
-    border-radius: 12px;
-    padding: 14px;
-    color: var(--mut);
-    margin-bottom: 12px;
-  }
+  .msg { background: var(--card); border: 2px dashed var(--line); border-radius: 12px; padding: 14px; color: var(--mut); margin-bottom: 12px; }
   .err { border-color: var(--of); color: var(--of); }
 
   .campo { position: relative; }
-  .sugestoes {
-    position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 15;
-    background: var(--card); border: 2px solid var(--line); border-radius: 12px;
-    max-height: 260px; overflow-y: auto; box-shadow: 0 16px 40px rgba(0,0,0,.22);
-    padding: 6px;
-  }
+  .sugestoes { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 15; background: var(--card); border: 2px solid var(--line); border-radius: 12px; max-height: 260px; overflow-y: auto; box-shadow: 0 16px 40px rgba(0,0,0,.22); padding: 6px; }
   .sugestoes[hidden] { display: none; }
-  .sugestoes button {
-    width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink);
-    padding: 12px 14px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 19px;
-    font-weight: 600; display: block;
-  }
+  .sugestoes button { width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink); padding: 12px 14px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 19px; font-weight: 600; display: block; }
   .sugestoes button:hover, .sugestoes button.sel { background: var(--line); }
   .sugestoes button b { color: var(--brand); }
-  .sugestoes .vazio { padding: 12px 14px; color: var(--mut); font-size: 15px; }
 
-  .cores {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 4px;
-  }
-  .cores button {
-    border: 2px solid var(--line);
-    background: var(--card);
-    border-radius: 99px;
-    padding: 6px 12px 6px 6px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .cores button .bolinha {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 1px solid rgba(0,0,0,.2);
-    flex: none;
-  }
-  .cores button.on {
-    border-color: var(--brand);
-    background: color-mix(in srgb, var(--brand) 10%, var(--card));
-  }
+  .cores { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .cores button { border: 2px solid var(--line); background: var(--card); border-radius: 99px; padding: 6px 12px 6px 6px; display: flex; align-items: center; gap: 8px; cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); }
+  .cores button .bolinha { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); flex: none; }
+  .cores button.on { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 10%, var(--card)); }
 
-  .bloco-pessoa {
-    background: var(--card);
-    border-radius: 14px;
-    padding: 14px 16px;
-    margin-top: 14px;
-    border-left: 6px solid var(--cor);
-  }
-  .bloco-pessoa h3 {
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--cor);
-    margin: 0 0 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-  }
-  .bloco-pessoa h3 small {
-    font-size: 15px;
-    color: var(--mut);
-    font-weight: 600;
-  }
-  .carro-linha {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--line);
-    flex-wrap: wrap;
-  }
+  .marcadores { display: grid; gap: 10px; margin-top: 6px; }
+  .marcadores label { display: flex; align-items: center; gap: 14px; background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; font-size: 18px; font-weight: 700; user-select: none; }
+  .marcadores label .caixa { width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--line); background: var(--card); display: grid; place-items: center; flex: none; transition: background .12s, border-color .12s; }
+  .marcadores label .caixa::after { content: ""; width: 12px; height: 12px; border-radius: 3px; background: transparent; transition: background .12s; }
+  .marcadores label.marcado { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 8%, var(--card)); }
+  .marcadores label.marcado .caixa { border-color: var(--brand); background: var(--brand); }
+  .marcadores label.marcado .caixa::after { background: var(--on); }
+
+  .filtros-tipo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .filtros-tipo button { border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 8px 14px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .filtros-tipo button .cor { width: 10px; height: 10px; border-radius: 3px; flex: none; background: var(--c, transparent); }
+  .filtros-tipo button .cont { font-size: 13px; font-weight: 700; background: var(--soft, #e8eef2); color: var(--mut); padding: 1px 7px; border-radius: 99px; min-width: 22px; text-align: center; }
+  .filtros-tipo button.on { border-color: var(--c, var(--brand)); background: color-mix(in srgb, var(--c, var(--brand)) 12%, var(--card)); }
+  .filtros-tipo button.on .cont { background: var(--c, var(--brand)); color: #fff; }
+
+  .bloco-pessoa { background: var(--card); border-radius: 14px; padding: 14px 16px; margin-top: 14px; border-left: 6px solid var(--cor); }
+  .bloco-pessoa h3 { font-size: 22px; font-weight: 700; color: var(--cor); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
+  .bloco-pessoa h3 small { font-size: 15px; color: var(--mut); font-weight: 600; }
+  
+  .carro-linha { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .carro-linha:last-child { border-bottom: 0; }
-  .carro-linha .placa {
-    font-weight: 700;
-    font-size: 22px;
-    letter-spacing: 0.05em;
-    min-width: 62px;
-  }
+  .carro-linha .placa { font-weight: 700; font-size: 22px; letter-spacing: 0.05em; min-width: 62px; }
   .carro-linha .info { flex: 1; min-width: 120px; }
   .carro-linha .info b { display: block; font-size: 17px; font-weight: 600; }
   .carro-linha .info small { color: var(--mut); font-size: 14px; }
-  .carro-linha .tipo {
-    font-size: 13px;
-    font-weight: 700;
-    color: #fff;
-    padding: 3px 10px;
-    border-radius: 99px;
-    white-space: nowrap;
-  }
-  .carro-linha .marcas {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .carro-linha .marca {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    padding: 3px 8px;
-    border-radius: 99px;
-    background: var(--soft);
-    color: var(--mut);
-  }
+  .carro-linha .tipo { font-size: 13px; font-weight: 700; color: #fff; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+  .carro-linha .marcas { display: flex; gap: 6px; flex-wrap: wrap; }
+  .carro-linha .marca { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border-radius: 99px; background: var(--soft); color: var(--mut); }
   .carro-linha .marca.pel  { background: #fce7f3; color: #9d174d; }
   .carro-linha .marca.pol  { background: #dbeafe; color: #1e40af; }
   .carro-linha .marca.fora { background: #fef3c7; color: #92400e; }
   .carro-linha .marca.subs { background: #fee2e2; color: #991b1b; }
   .carro-linha .marca.obs  { background: var(--soft); color: var(--mut); text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; border: 1px solid var(--line); }
-  @media (prefers-color-scheme: dark) {
-    .carro-linha .marca.pel  { background: #500724; color: #fbcfe8; }
-    .carro-linha .marca.pol  { background: #172554; color: #93c5fd; }
-    .carro-linha .marca.fora { background: #4b2e07; color: #fcd34d; }
-    .carro-linha .marca.subs { background: #4c1d1d; color: #fca5a5; }
-    .carro-linha .marca.obs  { background: var(--soft); color: var(--mut); }
-  }
-  .carro-linha .acoes {
-    display: flex;
-    gap: 4px;
-    margin-left: auto;
-  }
-  .carro-linha .acoes button {
-    border: 0;
-    background: none;
-    font: inherit;
-    font-weight: 700;
-    padding: 6px 8px;
-    cursor: pointer;
-    font-size: 15px;
-  }
 
-  .busca-vazio {
-    text-align: center;
-    color: var(--mut);
-    padding: 24px 16px;
-    font-size: 16px;
-  }
+  .carro-linha .acoes { display: flex; gap: 4px; margin-left: auto; }
+  .carro-linha .acoes button { border: 0; background: none; font: inherit; font-weight: 700; padding: 6px 8px; cursor: pointer; font-size: 15px; }
 
-  /* Menu de detalhe das idas ao showroom */
-  .modal-fundo {
-    position: fixed; inset: 0; background: rgba(0,0,0,.55);
-    display: flex; align-items: flex-end; justify-content: center;
-    z-index: 80; padding: 16px;
-  }
-  .modal-det {
-    background: var(--card); border-radius: 18px; padding: 22px 18px 18px;
-    width: min(100%, 520px); box-shadow: 0 20px 60px rgba(0,0,0,.45);
-  }
+  .busca-vazio { text-align: center; color: var(--mut); padding: 24px 16px; font-size: 16px; }
+
+  .modal-fundo { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; z-index: 80; padding: 16px; }
+  .modal-det { background: var(--card); border-radius: 18px; padding: 22px 18px 18px; width: min(100%, 520px); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
   .modal-det h3 { margin: 0 0 4px; font-size: 28px; }
   .modal-det p { margin: 0 0 16px; color: var(--mut); font-size: 16px; }
   .big.op { min-height: 68px; font-size: 22px; background: var(--brand); color: var(--on); box-shadow: none; }
   .big.so { min-height: 56px; font-size: 18px; }
   .modal-det .back { display: block; width: 100%; text-align: center; margin-top: 10px; }
 
-  #toast {
-    position: fixed;
-    left: 50%;
-    bottom: 24px;
-    transform: translateX(-50%);
-    background: var(--ink);
-    color: var(--bg);
-    padding: 12px 20px;
-    border-radius: 99px;
-    font-weight: 600;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-    z-index: 90;
-    max-width: 90vw;
-    text-align: center;
-  }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 20px; border-radius: 99px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 90; max-width: 90vw; text-align: center; }
   #toast.show2 { opacity: 1; }
+
+  /* =========================================
+     ESTILOS DA PLANILHA (MODAL)
+     ========================================= */
+  .planilha-modal {
+    position: fixed; inset: 0; background: var(--bg); z-index: 100;
+    display: flex; flex-direction: column; align-items: center;
+    overflow-y: auto; padding: 20px;
+  }
+  .planilha-modal[hidden] { display: none; }
+  
+  .planilha-container { width: 100%; max-width: 1200px; background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+  .planilha-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 10px; }
+  .planilha-header h2 { margin: 0; font-size: 22px; font-family: "Barlow Condensed", sans-serif; color: var(--ink); }
+  .planilha-btns button { background: var(--brand); color: #fff; border: 0; padding: 8px 15px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; }
+  .importador-caixa { display: none; padding: 15px; background: var(--soft); border-bottom: 1px solid var(--line); }
+  .importador-caixa.on { display: block; }
+  .importador-caixa textarea { width: 100%; height: 100px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font-family: monospace; font-size: 13px; resize: vertical; }
+  
+  .tabela-wrapper { overflow-x: auto; }
+  table.planilha { width: 100%; border-collapse: collapse; text-align: center; min-width: 900px; }
+  table.planilha th { background: #3b82f6; color: #fff; padding: 10px; font-size: 14px; border: 1px solid #1e40af; text-transform: uppercase; }
+  table.planilha td { padding: 12px 8px; border: 1px solid #94a3b8; font-size: 15px; font-weight: 700; color: #12232e; text-transform: uppercase; white-space: nowrap; }
+  table.planilha .col-data { text-align: left; padding-left: 10px; width: 120px; }
+  table.planilha .col-chassi { color: #16a34a; }
+  .bg-vermelho { background-color: #e11d48 !important; color: #000 !important; }
+  
+  table.planilha tr.concluido td { background-color: #dcfce7 !important; color: #166534 !important; }
+  table.planilha tr.concluido .col-chassi { color: #166534 !important; }
+  table.planilha tr.concluido .bg-vermelho { background-color: #fca5a5 !important; }
+  table.planilha tr.substituido td { background-color: #fef3c7 !important; color: #92400e !important; }
+  table.planilha tr.substituido .col-chassi { color: #92400e !important; }
+  table.planilha tr.substituido .bg-vermelho { background-color: #fcd34d !important; }
+  .status-btn { font: inherit; font-size: 12px; font-weight: 700; text-transform: uppercase; padding: 8px 12px; min-width: 130px; border-radius: 6px; border: 2px solid #94a3b8; background: #ffffff; color: #475569; cursor: pointer; user-select: none; touch-action: manipulation; }
+  .status-btn:active { transform: scale(0.96); }
+  table.planilha tr.concluido .status-btn { border-color: #16a34a; background: #16a34a; color: #fff; }
+  table.planilha tr.substituido .status-btn { border-color: #d97706; background: #d97706; color: #fff; }
+
+  /* ===== Planilha organizada: ações, edição e importação ===== */
+  .pl-topo { width: 100%; max-width: 1200px; margin-bottom: 15px; display: flex; justify-content: space-between; }
+  .pl-resumo { font-size: 13px; font-weight: 600; color: var(--mut); margin-top: 4px; }
+  .planilha-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .planilha-btns button.sec { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+  .planilha-btns button.perigo { background: transparent; color: var(--of); border: 2px solid var(--of); }
+  .modo-import { display: flex; gap: 6px; background: var(--card); border: 1px solid var(--line); padding: 4px; border-radius: 10px; margin-bottom: 10px; }
+  .modo-import .modo { flex: 1; border: 0; background: transparent; color: var(--mut); font: inherit; font-size: 14px; font-weight: 700; padding: 10px; border-radius: 8px; cursor: pointer; }
+  .modo-import .modo.on { background: var(--brand); color: #fff; }
+  .pl-import-btns { display: flex; gap: 8px; margin-top: 10px; }
+  .pl-import-btns button { border: 0; padding: 10px 20px; border-radius: 8px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .pl-import-btns .gerar { background: var(--brand); color: #fff; }
+  .pl-import-btns .cancelar { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .tabela-wrapper { max-height: 70vh; overflow: auto; }
+  table.planilha { min-width: 1150px; }
+  table.planilha th { position: sticky; top: 0; z-index: 1; }
+  table.planilha td { background-color: #ffffff; }
+  table.planilha td.col-num { width: 44px; font-size: 13px; color: #64748b; }
+  table.planilha td.col-acoes { white-space: nowrap; }
+  .pl-acao { font: inherit; font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 6px; border: 1px solid #94a3b8; background: #ffffff; color: #12232e; cursor: pointer; margin: 0 2px; text-transform: none; }
+  .pl-acao.ed { color: #0b6e99; border-color: #0b6e99; }
+  .pl-acao.del { color: #b3382c; border-color: #b3382c; }
+  .pl-acao.ok { background: #16a34a; border-color: #16a34a; color: #ffffff; }
+  table.planilha tr.editando td { background-color: var(--soft) !important; color: var(--ink) !important; }
+  input.cel-in { width: 100%; min-width: 90px; font-size: 14px; font-weight: 700; letter-spacing: normal; text-align: left; text-transform: uppercase; padding: 8px; border-radius: 6px; border: 2px solid var(--line); background: var(--card); color: var(--ink); }
+  label.cel-red { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; text-transform: none; }
+  input.cel-chk { width: 20px; height: 20px; padding: 0; font-size: 14px; letter-spacing: normal; }
 </style>
 </head>
 <body>
-<main><div id="v"></div></main>
+
+<main>
+  <div id="v"></div>
+</main>
+
+<!-- =========================================
+     MODAL DA PLANILHA
+     ========================================= -->
+<div class="planilha-modal" id="modalPlanilha" hidden>
+  <div class="pl-topo">
+    <button class="back" onclick="fecharPlanilha()" style="font-size: 18px;">‹ Voltar ao Painel</button>
+  </div>
+
+  <section class="planilha-container">
+    <div class="planilha-header">
+      <div>
+        <h2>Planilha de Lavagem</h2>
+        <div class="pl-resumo" id="plResumo">Nenhuma linha</div>
+      </div>
+      <div class="planilha-btns">
+        <button type="button" onclick="toggleImportador()">📋 Colar Dados</button>
+        <button type="button" class="sec" onclick="adicionarLinha()">＋ Nova linha</button>
+        <button type="button" class="perigo" id="btnLimpar" onclick="limparPlanilha()">🗑 Limpar tudo</button>
+      </div>
+    </div>
+
+    <div class="importador-caixa" id="importadorCaixa">
+      <p style="margin-top:0; font-size:13px; color:var(--mut);">Cole o JSON gerado pela IA (ChatGPT, Gemini, etc).</p>
+      <div class="modo-import" id="modoImport">
+        <button type="button" class="modo on" data-modo="substituir">Substituir tudo</button>
+        <button type="button" class="modo" data-modo="adicionar">Adicionar ao final</button>
+      </div>
+      <textarea id="inputJson" placeholder='[{"data": "SEGUNDA 9", "horario": "09:00", "cliente": "CARLOS /FIN", "origem": "VD", "modelo": "MINI", "cor": "PRETO", "chassi": "O69976", "fundoVermelho": true}]'></textarea>
+      <div class="pl-import-btns">
+        <button type="button" class="gerar" onclick="processarJson()">Gerar Tabela</button>
+        <button type="button" class="cancelar" onclick="toggleImportador()">Cancelar</button>
+      </div>
+    </div>
+
+    <div class="tabela-wrapper" id="tabelaWrapper">
+      <div class="tabela-vazia" id="tabelaVazia">Nenhuma tabela carregada. Clique em "Colar Dados" acima.</div>
+      <table class="planilha" id="tabelaPlanilha" style="display:none;">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th class="col-data">DATA</th>
+            <th>HORÁRIOS</th>
+            <th>CLIENTE</th>
+            <th>ORIGEM</th>
+            <th>MODELO</th>
+            <th>COR</th>
+            <th>CHASSI</th>
+            <th>STATUS</th>
+            <th>AÇÕES</th>
+          </tr>
+        </thead>
+        <tbody id="corpoPlanilha"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
 <div id="toast"></div>
 
 <script>
-  // ---------- Configuração ----------
-  const DB = "https://controle-de-lavagens-78b2e-default-rtdb.firebaseio.com";
-  const EQUIPE = {
-    Felipe: "#0f766e",
-    Marcos: "#be185d",
-    Jonathan: "#4338ca",
-    Danilo: "#c2410c"
-  };
-  const TIPOS = {
-    novo: "Carro novo",
-    of: "Oficina",
-    teste: "Test drive",
-    show: "Showroom",
-    outros: "Outros"
-  };
-  const CORES_TIPO = {
-    novo: "#1b7f4b",
-    of: "#b3382c",
-    teste: "#b86e00",
-    show: "#1f5fbf",
-    outros: "#6b7280"
-  };
+  // =========================================
+  // 1. LÓGICA DA PLANILHA
+  // =========================================
+  let dadosTabela = [];
+  let editandoIdx = null;      // linha em edição (null = nenhuma)
+  let linhaNova = false;       // a linha em edição ainda não foi salva
+  let modoImport = "substituir";
+  const CAMPOS = ["data", "horario", "cliente", "origem", "modelo", "cor", "chassi"];
 
-  // Fuso fixo de São Luís (America/Fortaleza)
+  function abrirPlanilha() {
+    document.getElementById('modalPlanilha').hidden = false;
+  }
+  function fecharPlanilha() {
+    document.getElementById('modalPlanilha').hidden = true;
+  }
+  function toggleImportador() {
+    document.getElementById('importadorCaixa').classList.toggle('on');
+  }
+
+  // Grava a lista no banco (/planilha). Lista vazia apaga a planilha do banco.
+  // Devolve true se salvou; só então a lista local é trocada.
+  async function persistir(nova) {
+    try {
+      // /planilha = planilha de hoje (o outro painel lê daqui)
+      // /planilhas/AAAA-MM-DD = histórico guardado dia a dia
+      const hoje = diaOperacional();
+      if (nova.length) {
+        const corpo = { dados: nova, dia: hoje };
+        await api("PUT", "planilha", corpo);
+        try { await api("PUT", "planilhas/" + hoje, corpo); } catch (e) {}   // histórico: não interrompe se falhar
+      } else {
+        await api("DELETE", "planilha");
+        try { await api("DELETE", "planilhas/" + hoje); } catch (e) {}
+      }
+    } catch (e) {
+      alert("Não foi possível salvar no banco: " + e.message);
+      return false;
+    }
+    dadosTabela = nova;
+    return true;
+  }
+
+  function atualizarTelas() {
+    desenharTabela();
+    if (etapa === "inicio") renderInicio();
+  }
+
+  function copiaDaLista() { return dadosTabela.map((l) => ({ ...l })); }
+
+  // Lê o JSON colado, desenha a tabela e GRAVA no banco de dados (/planilha)
+  async function processarJson() {
+    const texto = document.getElementById('inputJson').value.trim();
+    if (!texto) return;
+
+    let listaNova;
+    try {
+      const textoLimpo = texto.replace(/```json/g, '').replace(/```/g, '').trim();
+      listaNova = JSON.parse(textoLimpo);
+      if (!Array.isArray(listaNova)) throw new Error("Precisa ser uma lista.");
+      listaNova = listaNova.filter((l) => l && typeof l === "object");
+      if (!listaNova.length) throw new Error("Lista vazia.");
+    } catch (e) {
+      alert("Erro ao ler o texto. Verifique se copiou o JSON inteiro.");
+      return;
+    }
+
+    if (modoImport === "substituir" && dadosTabela.length &&
+        !confirm("Isto vai substituir as " + dadosTabela.length + " linhas que já estão na planilha. Continuar?")) return;
+
+    const final = modoImport === "adicionar" ? copiaDaLista().concat(listaNova) : listaNova;
+    if (!(await persistir(final))) return;
+
+    editandoIdx = null; linhaNova = false;
+    document.getElementById('importadorCaixa').classList.remove('on');
+    document.getElementById('inputJson').value = "";
+    toast(modoImport === "adicionar" ? "Linhas adicionadas" : "Planilha salva no banco");
+    atualizarTelas();
+  }
+
+  // Nova linha em branco, já em modo de edição
+  function adicionarLinha() {
+    if (editandoIdx !== null) { toast("Salve ou cancele a edição atual"); return; }
+    dadosTabela.push({ data: "", horario: "", cliente: "", origem: "", modelo: "", cor: "", chassi: "", fundoVermelho: false });
+    editandoIdx = dadosTabela.length - 1;
+    linhaNova = true;
+    desenharTabela();
+    const primeiro = document.querySelector('#corpoPlanilha tr.editando input.cel-in');
+    if (primeiro) { primeiro.focus(); primeiro.scrollIntoView({ block: "nearest" }); }
+  }
+
+  async function limparPlanilha() {
+    if (!dadosTabela.length) return;
+    if (!confirm("Excluir TODA a planilha (" + dadosTabela.length + " linhas)? Isso apaga também do outro painel e não dá para desfazer.")) return;
+    if (!(await persistir([]))) return;
+    editandoIdx = null; linhaNova = false;
+    toast("Planilha apagada");
+    atualizarTelas();
+  }
+
+  function desenharTabela() {
+    const tbody = document.getElementById('corpoPlanilha');
+    tbody.innerHTML = "";
+
+    const vazio = dadosTabela.length === 0;
+    document.getElementById('tabelaVazia').style.display = vazio ? 'block' : 'none';
+    document.getElementById('tabelaPlanilha').style.display = vazio ? 'none' : 'table';
+    document.getElementById('btnLimpar').style.display = vazio ? 'none' : '';
+    if (vazio) { document.getElementById('plResumo').textContent = "Nenhuma linha"; return; }
+
+    dadosTabela.forEach((linha, i) => {
+      const tr = document.createElement('tr');
+      tr.dataset.i = i;
+      const chassiLimpo = String(linha.chassi || "").toUpperCase().trim();
+      tr.dataset.chassi = chassiLimpo;
+
+      if (i === editandoIdx) {
+        tr.className = "editando";
+        const celulas = CAMPOS.map((c) => `<td><input class="cel-in" data-campo="${c}" value="${esc(linha[c] || "")}" autocomplete="off" spellcheck="false"></td>`).join("");
+        tr.innerHTML = `
+          <td class="col-num">${i + 1}</td>
+          ${celulas}
+          <td><label class="cel-red"><input type="checkbox" class="cel-chk" data-campo="fundoVermelho" ${linha.fundoVermelho ? "checked" : ""}> Fundo vermelho</label></td>
+          <td class="col-acoes">
+            <button type="button" class="pl-acao ok" data-acao="salvar">✔ Salvar</button>
+            <button type="button" class="pl-acao" data-acao="cancelar">✕ Cancelar</button>
+          </td>`;
+      } else {
+        const classeVermelha = linha.fundoVermelho ? "bg-vermelho" : "";
+        const dataFormatada = String(linha.data || "").replace(/[\r\n]+/g, ' ').trim();
+        tr.innerHTML = `
+          <td class="col-num">${i + 1}</td>
+          <td class="col-data ${classeVermelha}">${esc(dataFormatada)}</td>
+          <td>${esc(linha.horario || '')}</td>
+          <td class="${classeVermelha}">${esc(linha.cliente || '')}</td>
+          <td>${esc(linha.origem || '')}</td>
+          <td>${esc(linha.modelo || '')}</td>
+          <td>${esc(linha.cor || '')}</td>
+          <td class="col-chassi">${esc(chassiLimpo)}</td>
+          <td class="col-status"><button type="button" class="status-btn" data-i="${i}" title="Clique para alternar o status">PENDENTE</button></td>
+          <td class="col-acoes">
+            <button type="button" class="pl-acao ed" data-acao="editar" data-i="${i}">✎ Editar</button>
+            <button type="button" class="pl-acao del" data-acao="excluir" data-i="${i}">🗑 Excluir</button>
+          </td>`;
+      }
+      tbody.appendChild(tr);
+    });
+
+    sincronizarPlanilhaComBanco();
+  }
+
+  document.getElementById('modoImport').addEventListener('click', (e) => {
+    const b = e.target.closest('.modo');
+    if (!b) return;
+    modoImport = b.dataset.modo;
+    document.querySelectorAll('#modoImport .modo').forEach((x) => x.classList.toggle('on', x === b));
+  });
+
+  // =========================================
+  // 2. LÓGICA DO PAINEL
+  // =========================================
+  const DB = "https://controle-de-lavagens-78b2e-default-rtdb.firebaseio.com";
+  const EQUIPE = { Felipe: "#0f766e", Marcos: "#be185d", Jonathan: "#4338ca", Danilo: "#c2410c" };
+  const TIPOS = { novo: "Carro novo", of: "Oficina", teste: "Test drive", show: "Showroom", outros: "Outros" };
+  const CORES_TIPO = { novo: "#1b7f4b", of: "#b3382c", teste: "#b86e00", show: "#1f5fbf", outros: "#6b7280" };
+
   const FUSO = "America/Fortaleza";
-  // Cache local no celular
   const CHAVE_CACHE = "controle-lavagem:cache:v2";
 
   const MODELOS = [
@@ -585,56 +482,50 @@
   ];
 
   const CORES = [
-    { nome: "Branco",  cor: "#ffffff" },
-    { nome: "Preto",   cor: "#111111" },
-    { nome: "Prata",   cor: "#c0c0c0" },
-    { nome: "Cinza",   cor: "#6b7280" },
-    { nome: "Azul",    cor: "#2563eb" },
-    { nome: "Vermelho",cor: "#dc2626" },
-    { nome: "Vinho",   cor: "#7f1d1d" },
-    { nome: "Verde",   cor: "#16a34a" },
-    { nome: "Amarelo", cor: "#facc15" },
-    { nome: "Laranja", cor: "#f97316" },
-    { nome: "Marrom",  cor: "#78350f" },
-    { nome: "Bege",    cor: "#e7d3b3" },
-    { nome: "Dourado", cor: "#b8860b" },
-    { nome: "Rosa",    cor: "#ec4899" }
+    { nome: "Branco",  cor: "#ffffff" }, { nome: "Preto",   cor: "#111111" },
+    { nome: "Prata",   cor: "#c0c0c0" }, { nome: "Cinza",   cor: "#6b7280" },
+    { nome: "Azul",    cor: "#2563eb" }, { nome: "Vermelho",cor: "#dc2626" },
+    { nome: "Vinho",   cor: "#7f1d1d" }, { nome: "Verde",   cor: "#16a34a" },
+    { nome: "Amarelo", cor: "#facc15" }, { nome: "Laranja", cor: "#f97316" },
+    { nome: "Marrom",  cor: "#78350f" }, { nome: "Bege",    cor: "#e7d3b3" },
+    { nome: "Dourado", cor: "#b8860b" }, { nome: "Rosa",    cor: "#ec4899" }
   ];
 
-  // ---------- Estado ----------
-  let dia = "";
-  let lista = [];
-  let idas = [];
-  let faltas = []; // <--- Guarda quem faltou hoje
-  let pessoa = null;
-  let etapa = "inicio";
-  let edit = null;
-  let tipo = null;
-  let erro = "";
-  let erroIda = "";
-  let carregando = true;
-  let ocupado = false;
-  let busca = "";
-  let filtroTipo = "";
-
-  // Controle dos dados e do cache
-  let diaDosDados = "";      
-  let temLista = false;      
-  let temIdas = false;       
-  let atualizadoEm = null;   
-  let seqCarga = 0;          
-  let ultimaCarga = 0;
+  let dia = "", lista = [], idas = [], faltas = [];
+  let pessoa = null, etapa = "inicio", edit = null, tipo = null;
+  let erro = "", erroIda = "", carregando = true, ocupado = false;
+  let busca = "", filtroTipo = "";
+  let diaDosDados = "", temLista = false, temIdas = false, atualizadoEm = null;
+  let seqCarga = 0, ultimaCarga = 0;
+  let placasBanco = [];
 
   const $ = (s) => document.querySelector(s);
 
-  // ---------- Datas (sempre no fuso de São Luís) ----------
+  // ---- Proteção contra toque errado ----
+  // 1) Depois de um toque que troca de tela, ignora toques nos próximos 0,5 s
+  //    (evita que o mesmo dedo/duplo toque acione outro botão que apareceu no mesmo lugar).
+  // 2) Não redesenha a tela enquanto o dedo acabou de tocar (carregamentos em segundo plano
+  //    não trocam os botões embaixo do dedo).
+  let bloqueioToqueAte = 0, ultimoToque = 0;
+  function toqueLivre() {
+    const agora = Date.now();
+    if (agora < bloqueioToqueAte) return false;
+    bloqueioToqueAte = agora + 500;
+    return true;
+  }
+  document.addEventListener("pointerdown", () => { ultimoToque = Date.now(); }, true);
+  function renderSeguro() {
+    if (etapa === "formulario") return;
+    if (Date.now() - ultimoToque < 800) {
+      clearTimeout(renderSeguro.t);
+      renderSeguro.t = setTimeout(renderSeguro, 400);
+      return;
+    }
+    render();
+  }
+
   function diaOperacionalDe(ms) {
-    const f = new Intl.DateTimeFormat("en-CA", {
-      timeZone: FUSO,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit"
-    });
+    const f = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" });
     const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
     return p.year + "-" + p.month + "-" + p.day;
   }
@@ -646,11 +537,7 @@
     return new Date(a, m - 1, d);
   }
 
-  function esc(texto) {
-    return String(texto).replace(/[&<>"]/g, (c) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"
-    }[c]));
-  }
+  function esc(texto) { return String(texto).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
   
   function hora(ts) {
     const n = Number(ts);
@@ -666,158 +553,111 @@
     toast.timer = setTimeout(() => t.classList.remove("show2"), 1800);
   }
   
-  function avisoErro(mensagem) {
-    if (!mensagem) return "";
-    return `<div class="msg err">${esc(mensagem)} <button class="act ed" id="tentar">Tentar de novo</button></div>`;
-  }
+  function avisoErro(mensagem) { return !mensagem ? "" : `<div class="msg err">${esc(mensagem)} <button class="act ed" id="tentar">Tentar de novo</button></div>`; }
   
-  function paraLista(objeto) {
-    return Object.entries(objeto || {})
-      .map(([id, registro]) => ({ id, ...registro }))
-      .sort((a, b) => a.ts - b.ts);
-  }
+  function paraLista(objeto) { return Object.entries(objeto || {}).map(([id, registro]) => ({ id, ...registro })).sort((a, b) => a.ts - b.ts); }
+  function normalizar(s) { return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
   
-  function normalizar(s) {
-    return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  }
-  
-  function textoDataDestaque() {
-    return dataOperacional().toLocaleDateString("pt-BR", {
-      weekday: "long", day: "numeric", month: "long"
-    });
-  }
-  
+  function textoDataDestaque() { return dataOperacional().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); }
   function textoEstado() {
     if (carregando) return "Turno atual · atualizando…";
     if (atualizadoEm) return "Turno atual · atualizado às " + hora(atualizadoEm.getTime());
     return "Turno atual";
   }
   
-  function ehModeloBYD(nome) {
-    return MODELOS.includes(nome);
-  }
-  
+  function ehModeloBYD(nome) { return MODELOS.includes(nome); }
   function combina(r, termo) {
-    const campos = [
-      String(r.placa || ""),
-      String(r.carro || ""),
-      String(r.cor || ""),
-      String(r.nome || ""),
-      String(TIPOS[r.tipo] || r.tipo || ""),
-      String(r.observacao || "")
-    ];
+    const campos = [String(r.placa || ""), String(r.carro || ""), String(r.cor || ""), String(r.nome || ""), String(TIPOS[r.tipo] || r.tipo || ""), String(r.observacao || "")];
     return campos.some((c) => normalizar(c).includes(termo));
   }
-  
   function aplicarFiltros() {
     const termo = normalizar(busca);
-    return lista.filter((r) => {
-      if (filtroTipo && r.tipo !== filtroTipo) return false;
-      if (termo && !combina(r, termo)) return false;
-      return true;
-    });
+    return lista.filter((r) => (!filtroTipo || r.tipo === filtroTipo) && (!termo || combina(r, termo)));
   }
 
-  // ---------- Cache local (localStorage) ----------
   function gravarCache() {
-    try {
-      localStorage.setItem(CHAVE_CACHE, JSON.stringify({
-        dia: diaDosDados,
-        lista: lista,
-        idas: idas,
-        faltas: faltas,
-        temLista: temLista,
-        temIdas: temIdas,
-        salvoEm: atualizadoEm ? atualizadoEm.getTime() : null
-      }));
-    } catch (e) {}
+    try { localStorage.setItem(CHAVE_CACHE, JSON.stringify({ dia: diaDosDados, lista, idas, faltas, temLista, temIdas, salvoEm: atualizadoEm ? atualizadoEm.getTime() : null })); } catch (e) {}
   }
-  
   function carregarDoCache() {
     try {
       const texto = localStorage.getItem(CHAVE_CACHE);
       if (!texto) return;
       const c = JSON.parse(texto);
-      if (!c || typeof c !== "object") return;
-      if (c.dia !== diaOperacional()) return;
+      if (!c || typeof c !== "object" || c.dia !== diaOperacional()) return;
       diaDosDados = c.dia;
       if (Array.isArray(c.lista) && c.temLista) { lista = c.lista; temLista = true; }
       if (Array.isArray(c.idas) && c.temIdas) { idas = c.idas; temIdas = true; }
-      if (Array.isArray(c.faltas)) { faltas = c.faltas; }
+      if (Array.isArray(c.faltas)) faltas = c.faltas;
       if (c.salvoEm && isFinite(Number(c.salvoEm))) atualizadoEm = new Date(Number(c.salvoEm));
     } catch (e) {}
   }
 
-  // ---------- Banco ----------
   async function api(metodo, caminho, corpo) {
     let resposta;
-    try {
-      resposta = await fetch(DB + "/" + caminho + ".json", {
-        method: metodo,
-        headers: { "Content-Type": "application/json" },
-        body: corpo ? JSON.stringify(corpo) : undefined,
-        cache: "no-store"
-      });
-    } catch (e) {
-      throw new Error("Sem conexão com o banco de dados. Verifique a internet.");
-    }
-    if (resposta.status === 401 || resposta.status === 403) {
-      throw new Error("O banco recusou o acesso. Ajuste as regras do Firebase.");
-    }
-    if (!resposta.ok) throw new Error("Erro do banco de dados (" + resposta.status + ").");
+    try { resposta = await fetch(DB + "/" + caminho + ".json", { method: metodo, headers: { "Content-Type": "application/json" }, body: corpo ? JSON.stringify(corpo) : undefined, cache: "no-store" }); }
+    catch (e) { throw new Error("Sem conexão com o banco de dados."); }
+    if (resposta.status === 401 || resposta.status === 403) throw new Error("O banco recusou o acesso.");
+    if (!resposta.ok) throw new Error("Erro do banco (" + resposta.status + ").");
     return resposta.json();
   }
 
-  function sufixoCache() {
-    return " Mostrando os dados salvos" + (atualizadoEm ? " às " + hora(atualizadoEm.getTime()) : "") + ".";
-  }
+  function sufixoCache() { return " Mostrando os dados salvos" + (atualizadoEm ? " às " + hora(atualizadoEm.getTime()) : "") + "."; }
 
   async function carregar() {
     const meu = ++seqCarga;
     dia = diaOperacional();
 
     if (diaDosDados !== dia) {
-      lista = [];
-      idas = [];
-      faltas = [];
-      temLista = false;
-      temIdas = false;
-      atualizadoEm = null;
-      diaDosDados = dia;
+      lista = []; idas = []; faltas = [];
+      temLista = false; temIdas = false; atualizadoEm = null; diaDosDados = dia;
     }
 
-    carregando = true;
-    erro = "";
-    erroIda = "";
-    render();
+    carregando = true; erro = ""; erroIda = ""; renderSeguro();
 
     try {
       const dados = await api("GET", "lavagens/" + dia);
       if (meu !== seqCarga) return;
       lista = paraLista(dados);
       temLista = true;
-    } catch (e) {
-      if (meu !== seqCarga) return;
-      erro = e.message;
-    }
+    } catch (e) { if (meu === seqCarga) erro = e.message; }
 
     try {
       const dados = await api("GET", "showroom/" + dia);
       if (meu !== seqCarga) return;
       idas = paraLista(dados);
       temIdas = true;
-    } catch (e) {
-      if (meu !== seqCarga) return;
-      erroIda = e.message;
-    }
+    } catch (e) { if (meu === seqCarga) erroIda = e.message; }
 
     try {
       const dados = await api("GET", "faltas/" + dia);
-      if (meu !== seqCarga) return;
-      faltas = Object.values(dados || {}).map(f => f.nome);
-    } catch (e) {
-      if (meu !== seqCarga) return;
-    }
+      if (meu === seqCarga) faltas = Object.values(dados || {}).map(f => f.nome);
+    } catch (e) {}
+
+    // Chassis de todas as lavagens salvas (para o cruzamento com a planilha)
+    try {
+      const todas = await api("GET", "lavagens");
+      if (meu === seqCarga) {
+        placasBanco = [];
+        Object.values(todas || {}).forEach((d) => Object.values(d || {}).forEach((r) => { if (r && r.placa) placasBanco.push(r.placa); }));
+      }
+    } catch (e) {}
+
+    // Planilha salva no banco
+    try {
+      const p = await api("GET", "planilha");
+      if (meu === seqCarga && editandoIdx === null) {
+        // só vale a planilha colocada hoje; a de dias anteriores fica de fora até colocarem uma nova
+        dadosTabela = (p && p.dia === diaOperacional() && Array.isArray(p.dados)) ? p.dados : [];
+        desenharTabela();
+        // garante que a planilha de hoje também esteja guardada no histórico do dia
+        if (dadosTabela.length) {
+          try {
+            const arq = await api("GET", "planilhas/" + diaOperacional());
+            if (!arq || !Array.isArray(arq.dados)) await api("PUT", "planilhas/" + diaOperacional(), { dados: dadosTabela, dia: diaOperacional() });
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
 
     if (!erro && !erroIda) atualizadoEm = new Date();
     if (erro && temLista) erro += sufixoCache();
@@ -826,10 +666,126 @@
     carregando = false;
     ultimaCarga = Date.now();
     gravarCache();
-    render();
+    renderSeguro();
+    
+    // CRUZAMENTO AUTOMÁTICO DOS DADOS
+    sincronizarPlanilhaComBanco();
   }
 
-  // ---------- Showroom e Faltas ----------
+  // =========================================
+  // 3. SINCRONIZAÇÃO PLANILHA + BANCO (BATER 5 DÍGITOS)
+  // =========================================
+  function bate(a, b) {
+    a = String(a || "").replace(/\D/g, "");
+    b = String(b || "").replace(/\D/g, "");
+    const n = Math.min(5, a.length, b.length);
+    return n >= 4 && a.slice(-n) === b.slice(-n);
+  }
+
+  // Status de cada linha: se foi marcado manualmente (linha.status), vale a marcação;
+  // senão, o chassi decide sozinho (bateu com uma lavagem = Lavado, não bateu = Pendente).
+  const ORDEM_STATUS = ["pendente", "lavado", "substituido"];
+  const ROTULO_STATUS = { pendente: "Pendente", lavado: "✔ Lavado", substituido: "Substituído" };
+
+  function baseChassis() { return placasBanco.length ? placasBanco : lista.map((r) => r.placa); }
+  function statusAuto(chassi) { return baseChassis().some((p) => bate(chassi, p)) ? "lavado" : "pendente"; }
+  function statusEfetivo(linha, chassi) {
+    const m = linha && linha.status;
+    return ORDEM_STATUS.includes(m) ? m : statusAuto(chassi);
+  }
+
+  function sincronizarPlanilhaComBanco() {
+    if (dadosTabela.length === 0) return;
+    let nL = 0, nS = 0, nP = 0;
+    document.querySelectorAll('#corpoPlanilha tr').forEach((tr) => {
+      const linha = dadosTabela[Number(tr.dataset.i)];
+      const st = statusEfetivo(linha, tr.dataset.chassi);
+      if (st === "lavado") nL++; else if (st === "substituido") nS++; else nP++;
+      tr.classList.toggle('concluido', st === "lavado");
+      tr.classList.toggle('substituido', st === "substituido");
+      const btn = tr.querySelector('.status-btn');
+      if (btn) btn.textContent = ROTULO_STATUS[st] + (ORDEM_STATUS.includes(linha && linha.status) ? " ✎" : "");
+    });
+    const n = dadosTabela.length;
+    document.getElementById('plResumo').textContent =
+      n + (n === 1 ? " linha" : " linhas") + " · " + nL + (nL === 1 ? " lavado" : " lavados") +
+      " · " + nS + (nS === 1 ? " substituído" : " substituídos") + " · " + nP + (nP === 1 ? " pendente" : " pendentes");
+  }
+
+  // Cliques na tabela: alternar status, editar, excluir, salvar e cancelar
+  document.getElementById('corpoPlanilha').addEventListener('click', async (e) => {
+    // --- Um clique alterna: Pendente → Lavado → Substituído → Pendente...
+    // Se o status escolhido for igual ao que o chassi já indica, a marcação manual é removida
+    // (a linha volta ao automático). Tudo é gravado no banco para aparecer no outro painel.
+    const sb = e.target.closest('.status-btn');
+    if (sb) {
+      if (editandoIdx !== null) { toast("Salve ou cancele a edição primeiro"); return; }
+      const i = Number(sb.dataset.i);
+      const linha = dadosTabela[i];
+      if (!linha) return;
+      const atual = statusEfetivo(linha, String(linha.chassi || ""));
+      const proximo = ORDEM_STATUS[(ORDEM_STATUS.indexOf(atual) + 1) % ORDEM_STATUS.length];
+      if (proximo === statusAuto(String(linha.chassi || ""))) delete linha.status; else linha.status = proximo;
+      sincronizarPlanilhaComBanco();
+      try {
+        await api("PUT", "planilha/dados/" + i, linha);
+        try { await api("PUT", "planilhas/" + diaOperacional() + "/dados/" + i, linha); } catch (e) {}   // histórico
+      }
+      catch (err) { toast("Não foi possível salvar o status"); }
+      return;
+    }
+
+    const ac = e.target.closest('[data-acao]');
+    if (!ac) return;
+    const acao = ac.dataset.acao;
+    const i = Number(ac.dataset.i !== undefined ? ac.dataset.i : editandoIdx);
+
+    if (acao === "editar") {
+      if (editandoIdx !== null) { toast("Salve ou cancele a edição atual"); return; }
+      editandoIdx = i; linhaNova = false;
+      desenharTabela();
+      const primeiro = document.querySelector('#corpoPlanilha tr.editando input.cel-in');
+      if (primeiro) primeiro.focus();
+    }
+
+    else if (acao === "cancelar") {
+      if (linhaNova) dadosTabela.pop();
+      editandoIdx = null; linhaNova = false;
+      desenharTabela();
+    }
+
+    else if (acao === "salvar") {
+      const tr = ac.closest('tr');
+      const nova = copiaDaLista();
+      const l = { ...nova[i] };
+      tr.querySelectorAll('[data-campo]').forEach((inp) => {
+        l[inp.dataset.campo] = inp.type === "checkbox" ? inp.checked : inp.value.trim();
+      });
+      l.chassi = String(l.chassi || "").toUpperCase();
+      if (CAMPOS.every((c) => !l[c])) { toast("Preencha pelo menos um campo"); return; }
+      nova[i] = l;
+      if (!(await persistir(nova))) return;
+      editandoIdx = null; linhaNova = false;
+      toast("Linha salva");
+      desenharTabela();
+    }
+
+    else if (acao === "excluir") {
+      if (editandoIdx !== null) { toast("Salve ou cancele a edição primeiro"); return; }
+      const l = dadosTabela[i];
+      if (!l) return;
+      if (!confirm("Excluir a linha " + (i + 1) + " (" + (l.cliente || "sem cliente") + " · " + (l.chassi || "sem chassi") + ")?")) return;
+      const nova = copiaDaLista();
+      nova.splice(i, 1);
+      if (!(await persistir(nova))) return;
+      toast("Linha excluída");
+      atualizarTelas();
+    }
+  });
+
+  // =========================================
+  // 4. RENDERIZAÇÃO DO PAINEL
+  // =========================================
   function escolherDetalheIda(nome) {
     const fundo = document.createElement("div");
     fundo.className = "modal-fundo";
@@ -848,7 +804,7 @@
     fundo.onclick = (e) => { if (e.target === fundo) fundo.remove(); };
     fundo.querySelector("#detCancelar").onclick = () => fundo.remove();
     fundo.querySelectorAll("[data-d]").forEach((b) => {
-      b.onclick = () => { fundo.remove(); registrarIda(nome, b.dataset.d); };
+      b.onclick = () => { if (!toqueLivre()) return; fundo.remove(); registrarIda(nome, b.dataset.d); };
     });
     document.body.appendChild(fundo);
   }
@@ -856,62 +812,40 @@
   async function registrarIda(nome, detalhe) {
     if (ocupado) return;
     ocupado = true;
-    const det = detalhe || "Apenas check-in";
     try {
       dia = diaOperacional();
       const agora = Date.now();
-      await api("POST", "showroom/" + dia, { nome: nome, ts: agora, detalhe: det });
-      toast(nome + " · " + det + " · " + hora(agora));
+      await api("POST", "showroom/" + dia, { nome: nome, ts: agora, detalhe: detalhe || "Apenas check-in" });
+      toast(nome + " registrado");
       await carregar();
     } catch (e) { erroIda = e.message; render(); }
     ocupado = false;
   }
   
   async function excluirIda(id) {
-    if (!confirm("Excluir esta ida ao showroom?")) return;
-    try {
-      await api("DELETE", "showroom/" + dia + "/" + id);
-      toast("Excluído");
-      await carregar();
-    } catch (e) { erroIda = e.message; render(); }
+    if (!confirm("Excluir esta ida?")) return;
+    try { await api("DELETE", "showroom/" + dia + "/" + id); toast("Excluído"); await carregar(); } 
+    catch (e) { erroIda = e.message; render(); }
   }
 
   async function registrarFalta(nome, btn) {
     if (ocupado) return;
-    if (!confirm("Tem certeza que deseja registrar falta para " + nome + " hoje?")) return;
-    
-    ocupado = true;
-    btn.disabled = true;
+    if (!confirm("Registrar falta para " + nome + "?")) return;
+    ocupado = true; btn.disabled = true;
     try {
       dia = diaOperacional();
       await api("POST", "faltas/" + dia, { nome: nome, ts: Date.now() });
-      toast("Falta registrada para " + nome);
-      await carregar();
-    } catch (e) {
-      toast("Erro ao registrar falta.");
-      btn.disabled = false;
-    }
+      toast("Falta registrada"); await carregar();
+    } catch (e) { toast("Erro."); btn.disabled = false; }
     ocupado = false;
   }
 
-  // ---------- Excluir carro (do histórico) ----------
   async function excluirCarro(id) {
-    if (!id) {
-      toast("Não foi possível identificar o registro.");
-      return;
-    }
-    if (!confirm("Excluir este carro?")) return;
-    try {
-      await api("DELETE", "lavagens/" + dia + "/" + id);
-      toast("Excluído");
-      await carregar();
-    } catch (e) {
-      erro = e.message;
-      render();
-    }
+    if (!id || !confirm("Excluir este carro?")) return;
+    try { await api("DELETE", "lavagens/" + dia + "/" + id); toast("Excluído"); await carregar(); } 
+    catch (e) { erro = e.message; render(); }
   }
 
-  // ---------- Telas ----------
   function render() {
     if (etapa === "formulario") renderFormulario();
     else if (etapa === "ida") renderIda();
@@ -927,176 +861,107 @@
     const v = $("#v");
     const botoesNomes = Object.keys(EQUIPE).map((nome) => {
       const total = lista.filter((r) => r.nome === nome).length;
-      return `<button class="big nome" style="background:${EQUIPE[nome]}" data-nome="${nome}">
-        ${nome}<small>${temLista ? total + " hoje" : "…"}</small>
-      </button>`;
+      return `<button class="big nome" style="background:${EQUIPE[nome]}" data-nome="${nome}">${nome}<small>${temLista ? total + " hoje" : "…"}</small></button>`;
     }).join("");
+
+    // Se já tiver dados na tabela, mostra o botão de abrir a planilha
+    const temDadosPlanilha = dadosTabela.length > 0;
 
     v.innerHTML = `
       <div class="topo-tela">
         <h1>Controle da Lavagem</h1>
         <p class="data-destaque">${textoDataDestaque()}<small>${textoEstado()}</small></p>
       </div>
-      ${avisoErro(erro)}
       <div class="stack">
         ${botoesNomes}
-        <button class="big ida" id="botaoIda">
-          Idas no Showroom<small>${temIdas ? idas.length + " hoje" : "…"}</small>
+        <button class="big ida" id="botaoIda">Idas no Showroom<small>${temIdas ? idas.length + " hoje" : "…"}</small></button>
+        <button class="big hist" id="botaoHist">Histórico de hoje<small>${temLista ? lista.length + " carros" : "…"}</small></button>
+        
+        <!-- BOTÃO DA PLANILHA LOGO ABAIXO DO HISTÓRICO -->
+        <button class="big planilha-btn visivel" id="botaoPlanilha" style="background:#8b5cf6; color:#fff; box-shadow:none; margin-top:4px;">
+          Ver Planilha de Lavagem<small>Toque para abrir a imagem</small>
         </button>
-        <button class="big hist" id="botaoHist">
-          Histórico de hoje<small>${temLista ? lista.length + " carros" : "…"}</small>
-        </button>
-      </div>`;
+      </div>
+      ${avisoErro(erro)}`;
 
     v.querySelectorAll("[data-nome]").forEach((b) => {
-      b.onclick = () => {
-        pessoa = b.dataset.nome;
-        etapa = "colaborador";
-        render();
-      };
+      b.onclick = () => { if (!toqueLivre()) return; pessoa = b.dataset.nome; etapa = "colaborador"; render(); };
     });
-
-    $("#botaoIda").onclick = () => { etapa = "ida"; render(); };
-    $("#botaoHist").onclick = () => {
-      busca = "";
-      filtroTipo = "";
-      etapa = "historico";
-      render();
-    };
+    $("#botaoIda").onclick = () => { if (!toqueLivre()) return; etapa = "ida"; render(); };
+    $("#botaoHist").onclick = () => { if (!toqueLivre()) return; busca = ""; filtroTipo = ""; etapa = "historico"; render(); };
+    $("#botaoPlanilha").onclick = () => { if (toqueLivre()) abrirPlanilha(); };
   }
 
   function renderColaborador() {
     const v = $("#v");
-    const botoesTipos = Object.keys(TIPOS).map((k) =>
-      `<button class="big t ${k}" data-tipo="${k}">${TIPOS[k]}</button>`
-    ).join("");
-
+    const botoesTipos = Object.keys(TIPOS).map((k) => `<button class="big t ${k}" data-tipo="${k}">${TIPOS[k]}</button>`).join("");
     const faltouHoje = faltas.includes(pessoa);
 
     v.innerHTML = `
       <button class="back" id="voltar">‹ Voltar</button>
       <div class="topo-tela">
-        <div class="nome-pessoa">
-          <span class="barra" style="background:${EQUIPE[pessoa]}"></span>
-          <h1 style="color:${EQUIPE[pessoa]}">${esc(pessoa)}</h1>
-        </div>
+        <div class="nome-pessoa"><span class="barra" style="background:${EQUIPE[pessoa]}"></span><h1 style="color:${EQUIPE[pessoa]}">${esc(pessoa)}</h1></div>
         <p class="data-destaque">${textoDataDestaque()}<small>Toque no tipo de serviço</small></p>
       </div>
-      ${avisoErro(erro)}
       <div class="stack">
         ${botoesTipos}
-        
         <button class="btn-falta" id="btnFalta" data-nome="${pessoa}" ${faltouHoje ? "disabled" : ""}>
-          ${faltouHoje 
-            ? `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Falta já registrada hoje`
-            : `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Registrar falta hoje`
-          }
+          ${faltouHoje ? "✔ Falta já registrada" : "✖ Registrar falta hoje"}
         </button>
-      </div>`;
+      </div>
+      ${avisoErro(erro)}`;
 
-    $("#voltar").onclick = () => { pessoa = null; etapa = "inicio"; carregar(); };
-
+    $("#voltar").onclick = () => { if (!toqueLivre()) return; pessoa = null; etapa = "inicio"; carregar(); };
     v.querySelectorAll("[data-tipo]").forEach((b) => {
-      b.onclick = () => {
-        tipo = b.dataset.tipo;
-        edit = null;
-        etapa = "formulario";
-        render();
-      };
+      b.onclick = () => { if (!toqueLivre()) return; tipo = b.dataset.tipo; edit = null; etapa = "formulario"; render(); };
     });
-
     const btnFalta = $("#btnFalta");
-    if (btnFalta && !faltouHoje) {
-      btnFalta.onclick = () => registrarFalta(pessoa, btnFalta);
-    }
+    if (btnFalta && !faltouHoje) btnFalta.onclick = () => registrarFalta(pessoa, btnFalta);
   }
 
   function renderFormulario() {
     const v = $("#v");
     const tipoAtual = edit ? edit.k : tipo;
+    if (!tipoAtual) { etapa = "colaborador"; render(); return; }
 
-    if (!tipoAtual) {
-      etapa = "colaborador";
-      render();
-      return;
-    }
-
-    const faixaTipo = `
-      <div class="tipo-atual" style="--c:${CORES_TIPO[tipoAtual]}">
-        <span class="bolinha"></span>
-        ${TIPOS[tipoAtual]}
-      </div>`;
+    const faixaTipo = `<div class="tipo-atual" style="--c:${CORES_TIPO[tipoAtual]}"><span class="bolinha"></span>${TIPOS[tipoAtual]}</div>`;
 
     v.innerHTML = `
       <button class="back" id="voltar">‹ Voltar</button>
       <div class="topo-tela">
-        <div class="nome-pessoa">
-          <span class="barra" style="background:${EQUIPE[pessoa]}"></span>
-          <h1 style="color:${EQUIPE[pessoa]}">${esc(pessoa)}</h1>
-        </div>
+        <div class="nome-pessoa"><span class="barra" style="background:${EQUIPE[pessoa]}"></span><h1 style="color:${EQUIPE[pessoa]}">${esc(pessoa)}</h1></div>
         <p class="data-destaque">${textoDataDestaque()}<small>${edit ? "Alterar registro" : "Novo registro"}</small></p>
       </div>
       ${faixaTipo}
-
       <label class="rotulo" for="carro">Modelo do carro</label>
       <div class="campo">
         <input id="carro" class="carro" type="text" placeholder="Digite ou escolha o modelo…" autocomplete="off" autocapitalize="words" spellcheck="false">
         <div class="sugestoes" id="sugestoes" hidden></div>
       </div>
-
       <label class="rotulo" for="placa">Placa ou chassi</label>
       <input id="placa" class="placa" maxlength="7" autocomplete="off" autocapitalize="characters">
-
       <label class="rotulo">Cor do veículo</label>
       <div class="cores" id="cores"></div>
-
       <div id="blocoMarcadores"></div>
-
       <label class="rotulo" for="observacao">Observação (opcional)</label>
       <input id="observacao" class="obs" type="text" placeholder="Ex: Película, polimento, detalhes..." autocomplete="off" spellcheck="false">
-
       <button class="save" id="salvar">Salvar</button>`;
 
-    const campoCarro = $("#carro");
-    const campoPlaca = $("#placa");
-    const campoObs = $("#observacao");
-    const caixaSug = $("#sugestoes");
-    const caixaCores = $("#cores");
-    const blocoMarcadores = $("#blocoMarcadores");
+    const campoCarro = $("#carro"), campoPlaca = $("#placa"), campoObs = $("#observacao"), caixaSug = $("#sugestoes"), caixaCores = $("#cores"), blocoMarcadores = $("#blocoMarcadores");
 
     let corSelecionada = edit ? (edit.cor || "") : "";
-    let pelicula = edit ? !!edit.pelicula : false;
-    let polimento = edit ? !!edit.polimento : false;
-    let foraListagem = edit ? !!edit.foraListagem : false;
-    let substituido = edit ? !!edit.substituido : false;
-
+    let pelicula = edit ? !!edit.pelicula : false, polimento = edit ? !!edit.polimento : false, foraListagem = edit ? !!edit.foraListagem : false, substituido = edit ? !!edit.substituido : false;
     const tipoEscolhido = tipoAtual;
 
     function renderMarcadores() {
-      if (tipoEscolhido !== "novo") {
-        blocoMarcadores.innerHTML = "";
-        return;
-      }
+      if (tipoEscolhido !== "novo") { blocoMarcadores.innerHTML = ""; return; }
       blocoMarcadores.innerHTML = `
         <div class="marcadores" id="marcadoresBox">
-          <label data-chave="pelicula" class="${pelicula ? "marcado" : ""}">
-            <span class="caixa"></span>
-            Carro para película
-          </label>
-          <label data-chave="polimento" class="${polimento ? "marcado" : ""}">
-            <span class="caixa"></span>
-            Carro para polimento
-          </label>
-          <label data-chave="foraListagem" class="${foraListagem ? "marcado" : ""}">
-            <span class="caixa"></span>
-            Carro fora da listagem
-          </label>
-          <label data-chave="substituido" class="${substituido ? "marcado" : ""}">
-            <span class="caixa"></span>
-            Carro substituído
-          </label>
+          <label data-chave="pelicula" class="${pelicula ? "marcado" : ""}"><span class="caixa"></span>Carro para película</label>
+          <label data-chave="polimento" class="${polimento ? "marcado" : ""}"><span class="caixa"></span>Carro para polimento</label>
+          <label data-chave="foraListagem" class="${foraListagem ? "marcado" : ""}"><span class="caixa"></span>Carro fora da listagem</label>
+          <label data-chave="substituido" class="${substituido ? "marcado" : ""}"><span class="caixa"></span>Carro substituído</label>
         </div>`;
-
       blocoMarcadores.querySelectorAll("label").forEach((b) => {
         b.onclick = () => {
           const chave = b.dataset.chave;
@@ -1113,162 +978,84 @@
     campoPlaca.value = edit ? edit.placa : "";
     campoObs.value = edit ? (edit.observacao || "") : "";
     campoCarro.focus();
-
     renderMarcadores();
 
-    $("#voltar").onclick = () => {
+    $("#voltar").onclick = () => { if (!toqueLivre()) return;
       const voltarParaHistorico = edit && edit.origem === "historico";
-      edit = null;
-      tipo = null;
-      etapa = voltarParaHistorico ? "historico" : "colaborador";
-      render();
+      edit = null; tipo = null; etapa = voltarParaHistorico ? "historico" : "colaborador"; render();
     };
 
     let indiceSel = -1;
     function filtrar(termo) {
       const t = normalizar(termo);
       if (!t) return MODELOS.slice();
-      const comeca = MODELOS.filter((m) => normalizar(m).startsWith(t));
-      const contem = MODELOS.filter((m) => !normalizar(m).startsWith(t) && normalizar(m).includes(t));
-      return comeca.concat(contem);
+      return MODELOS.filter(m => normalizar(m).startsWith(t)).concat(MODELOS.filter(m => !normalizar(m).startsWith(t) && normalizar(m).includes(t)));
     }
     function destacar(modelo, termo) {
-      const t = normalizar(termo);
-      if (!t) return modelo;
-      const idx = normalizar(modelo).indexOf(t);
-      if (idx === -1) return modelo;
+      const t = normalizar(termo); if (!t) return modelo;
+      const idx = normalizar(modelo).indexOf(t); if (idx === -1) return modelo;
       return modelo.slice(0, idx) + "<b>" + modelo.slice(idx, idx + termo.length) + "</b>" + modelo.slice(idx + termo.length);
     }
     function abrir() {
-      const termo = campoCarro.value;
-      const lm = filtrar(termo);
-      indiceSel = -1;
-      if (!lm.length) {
-        caixaSug.innerHTML = `<div class="vazio">Nenhum modelo encontrado. Você pode digitar mesmo assim.</div>`;
-        caixaSug.hidden = false;
-        return;
-      }
-      caixaSug.innerHTML = lm.map((m, i) =>
-        `<button type="button" data-modelo="${m}" data-i="${i}">${destacar(m, termo)}</button>`
-      ).join("");
+      const termo = campoCarro.value; const lm = filtrar(termo); indiceSel = -1;
+      if (!lm.length) { caixaSug.innerHTML = `<div class="vazio">Nenhum modelo encontrado.</div>`; caixaSug.hidden = false; return; }
+      caixaSug.innerHTML = lm.map((m, i) => `<button type="button" data-modelo="${m}" data-i="${i}">${destacar(m, termo)}</button>`).join("");
       caixaSug.hidden = false;
-      caixaSug.querySelectorAll("button").forEach((b) => {
-        b.onmousedown = (e) => { e.preventDefault(); escolher(b.dataset.modelo); };
-      });
+      caixaSug.querySelectorAll("button").forEach((b) => { b.onmousedown = (e) => { e.preventDefault(); escolher(b.dataset.modelo); }; });
     }
     function fechar() { caixaSug.hidden = true; indiceSel = -1; }
-    function escolher(modelo) {
-      campoCarro.value = modelo;
-      fechar();
-      campoPlaca.focus();
-    }
+    function escolher(modelo) { campoCarro.value = modelo; fechar(); campoPlaca.focus(); }
+    
     campoCarro.addEventListener("input", abrir);
     campoCarro.addEventListener("focus", abrir);
     campoCarro.addEventListener("blur", () => setTimeout(fechar, 180));
     campoCarro.addEventListener("keydown", (e) => {
       const botoes = caixaSug.querySelectorAll("button");
-      if (!botoes.length || caixaSug.hidden) {
-        if (e.key === "Enter") { e.preventDefault(); campoPlaca.focus(); }
-        return;
-      }
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        indiceSel = Math.min(indiceSel + 1, botoes.length - 1);
-        botoes.forEach((b, i) => b.classList.toggle("sel", i === indiceSel));
-        botoes[indiceSel].scrollIntoView({ block: "nearest" });
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        indiceSel = Math.max(indiceSel - 1, 0);
-        botoes.forEach((b, i) => b.classList.toggle("sel", i === indiceSel));
-        botoes[indiceSel].scrollIntoView({ block: "nearest" });
-      } else if (e.key === "Enter") {
-        if (indiceSel >= 0) { e.preventDefault(); escolher(botoes[indiceSel].dataset.modelo); }
-        else { e.preventDefault(); fechar(); campoPlaca.focus(); }
-      } else if (e.key === "Escape") {
-        fechar();
-      }
+      if (!botoes.length || caixaSug.hidden) { if (e.key === "Enter") { e.preventDefault(); campoPlaca.focus(); } return; }
+      if (e.key === "ArrowDown") { e.preventDefault(); indiceSel = Math.min(indiceSel + 1, botoes.length - 1); botoes.forEach((b, i) => b.classList.toggle("sel", i === indiceSel)); botoes[indiceSel].scrollIntoView({ block: "nearest" }); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); indiceSel = Math.max(indiceSel - 1, 0); botoes.forEach((b, i) => b.classList.toggle("sel", i === indiceSel)); botoes[indiceSel].scrollIntoView({ block: "nearest" }); }
+      else if (e.key === "Enter") { if (indiceSel >= 0) { e.preventDefault(); escolher(botoes[indiceSel].dataset.modelo); } else { e.preventDefault(); fechar(); campoPlaca.focus(); } }
+      else if (e.key === "Escape") { fechar(); }
     });
 
-    campoPlaca.addEventListener("input", () => {
-      campoPlaca.value = campoPlaca.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 7);
-    });
+    campoPlaca.addEventListener("input", () => { campoPlaca.value = campoPlaca.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 7); });
 
-    caixaCores.innerHTML = CORES.map((c) =>
-      `<button type="button" data-cor="${c.nome}">
-        <span class="bolinha" style="background:${c.cor}"></span>${c.nome}
-      </button>`
-    ).join("");
-
+    caixaCores.innerHTML = CORES.map((c) => `<button type="button" data-cor="${c.nome}"><span class="bolinha" style="background:${c.cor}"></span>${c.nome}</button>`).join("");
     caixaCores.querySelectorAll("button").forEach((b) => {
       if (b.dataset.cor === corSelecionada) b.classList.add("on");
-      b.onclick = () => {
-        corSelecionada = b.dataset.cor;
-        caixaCores.querySelectorAll("button").forEach((x) =>
-          x.classList.toggle("on", x === b)
-        );
-      };
+      b.onclick = () => { corSelecionada = b.dataset.cor; caixaCores.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); };
     });
 
     async function salvar() {
-      const carro = campoCarro.value.trim();
-      const placa = campoPlaca.value.trim().toUpperCase();
-      const observacao = campoObs.value.trim();
-
+      let carro = campoCarro.value.trim(); const placa = campoPlaca.value.trim().toUpperCase(), observacao = campoObs.value.trim();
       if (!carro) { toast("Escolha o modelo do carro"); campoCarro.focus(); return; }
       if (placa.length < 4) { toast("Digite no mínimo 4 caracteres"); campoPlaca.focus(); return; }
 
-      let tipoFinal = tipoEscolhido;
-      if (!ehModeloBYD(carro)) {
-        tipoFinal = "outros";
-      }
+      // Aceita o modelo digitado em qualquer caixa (dolphin mini = Dolphin Mini)
+      const modeloCanonico = MODELOS.find((m) => normalizar(m) === normalizar(carro));
+      if (modeloCanonico) carro = modeloCanonico;
 
-      const salvaPelicula     = tipoFinal === "novo" ? pelicula     : false;
-      const salvaPolimento    = tipoFinal === "novo" ? polimento    : false;
-      const salvaForaListagem = tipoFinal === "novo" ? foraListagem : false;
-      const salvaSubstituido  = tipoFinal === "novo" ? substituido  : false;
+      // O tipo que você tocou é o que fica salvo. Só pergunta antes se o modelo não for da BYD.
+      let tipoFinal = tipoEscolhido;
+      if (!ehModeloBYD(carro) && tipoFinal !== "outros") {
+        const comoOutros = confirm('O modelo "' + carro + '" não está na lista da BYD.\n\nOK = salvar como "Outros"\nCancelar = manter "' + TIPOS[tipoEscolhido] + '"');
+        if (comoOutros) tipoFinal = "outros";
+      }
 
       $("#salvar").disabled = true;
       const veioDoHistorico = edit && edit.origem === "historico";
       try {
         if (edit) {
-          await api("PATCH", "lavagens/" + dia + "/" + edit.id, {
-            tipo: tipoFinal,
-            carro: carro,
-            placa: placa,
-            cor: corSelecionada,
-            pelicula: salvaPelicula,
-            polimento: salvaPolimento,
-            foraListagem: salvaForaListagem,
-            substituido: salvaSubstituido,
-            observacao: observacao
-          });
+          await api("PATCH", "lavagens/" + dia + "/" + edit.id, { tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao });
         } else {
           dia = diaOperacional();
-          await api("POST", "lavagens/" + dia, {
-            nome: pessoa,
-            tipo: tipoFinal,
-            carro: carro,
-            placa: placa,
-            cor: corSelecionada,
-            pelicula: salvaPelicula,
-            polimento: salvaPolimento,
-            foraListagem: salvaForaListagem,
-            substituido: salvaSubstituido,
-            observacao: observacao,
-            ts: Date.now()
-          });
+          await api("POST", "lavagens/" + dia, { nome: pessoa, tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao, ts: Date.now() });
         }
-        toast("Salvo");
-        edit = null;
-        tipo = null;
-        etapa = veioDoHistorico ? "historico" : "colaborador";
+        toast("Salvo · " + TIPOS[tipoFinal]);
+        edit = null; tipo = null; etapa = veioDoHistorico ? "historico" : "colaborador";
         await carregar();
       } catch (e) {
-        erro = e.message;
-        edit = null;
-        tipo = null;
-        etapa = "colaborador";
-        render();
+        erro = e.message; edit = null; tipo = null; etapa = "colaborador"; render();
       }
     }
     $("#salvar").onclick = salvar;
@@ -1279,169 +1066,92 @@
     const v = $("#v");
     const botoesNomes = Object.keys(EQUIPE).map((nome) => {
       const total = idas.filter((i) => i.nome === nome).length;
-      return `<button class="big nome" style="background:${EQUIPE[nome]}" data-nome="${nome}">
-        ${nome}<small>${total} hoje</small>
-      </button>`;
+      return `<button class="big nome" style="background:${EQUIPE[nome]}" data-nome="${nome}">${nome}<small>${total} hoje</small></button>`;
     }).join("");
 
     const recentes = idas.slice().reverse();
-    const linhasIdas = recentes.length
-      ? recentes.map((i) => `
+    const linhasIdas = recentes.length ? recentes.map((i) => `
           <div class="row">
-            <div>
-              <b style="color:${EQUIPE[i.nome] || "inherit"}">${esc(i.nome)}</b>
-              <small>${hora(i.ts)} · <span class="det">${esc(i.detalhe || "Apenas check-in")}</span></small>
-            </div>
+            <div><b style="color:${EQUIPE[i.nome] || "inherit"}">${esc(i.nome)}</b><small>${hora(i.ts)} · <span class="det">${esc(i.detalhe || "Apenas check-in")}</span></small></div>
             <button class="act del" data-excluir="${i.id}">Excluir</button>
-          </div>`).join("")
-      : `<div class="row" style="color:var(--mut)">Ninguém foi ao showroom hoje</div>`;
+          </div>`).join("") : `<div class="row" style="color:var(--mut)">Ninguém foi ao showroom hoje</div>`;
 
     v.innerHTML = `
       <button class="back" id="voltar">‹ Voltar</button>
-      <div class="topo-tela">
-        <h1>Idas no Showroom</h1>
-        <p class="data-destaque">${textoDataDestaque()}<small>Toque no nome para registrar agora</small></p>
-      </div>
-      ${avisoErro(erroIda)}
+      <div class="topo-tela"><h1>Idas no Showroom</h1><p class="data-destaque">${textoDataDestaque()}<small>Toque no nome para registrar agora</small></p></div>
       <div class="stack">${botoesNomes}</div>
-      <div class="sec">
-        <h3>Hoje (${idas.length})</h3>
-        ${linhasIdas}
-      </div>`;
+      ${avisoErro(erroIda)}
+      <div class="sec"><h3>Hoje (${idas.length})</h3>${linhasIdas}</div>`;
 
-    $("#voltar").onclick = () => { etapa = "inicio"; carregar(); };
-    v.querySelectorAll("[data-nome]").forEach((b) => {
-      b.onclick = () => escolherDetalheIda(b.dataset.nome);
-    });
-    v.querySelectorAll("[data-excluir]").forEach((b) => {
-      b.onclick = () => excluirIda(b.dataset.excluir);
-    });
+    $("#voltar").onclick = () => { if (!toqueLivre()) return; etapa = "inicio"; carregar(); };
+    v.querySelectorAll("[data-nome]").forEach((b) => { b.onclick = () => { if (toqueLivre()) escolherDetalheIda(b.dataset.nome); }; });
+    v.querySelectorAll("[data-excluir]").forEach((b) => { b.onclick = () => excluirIda(b.dataset.excluir); });
   }
 
   function montarBlocosHistorico(filtrados, termo, temFiltro) {
-    if (filtrados.length === 0 && (termo || temFiltro)) {
-      return `<div class="busca-vazio">Nenhum carro encontrado com esse filtro.</div>`;
-    }
+    if (filtrados.length === 0 && (termo || temFiltro)) return `<div class="busca-vazio">Nenhum carro encontrado.</div>`;
     const blocos = Object.keys(EQUIPE).map((nome) => {
       const meus = filtrados.filter((r) => r.nome === nome).slice().reverse();
       if ((termo || temFiltro) && meus.length === 0) return "";
-      const linhas = meus.length
-        ? meus.map((r) => {
-            const partesInfo = [];
-            if (r.carro) partesInfo.push(r.carro);
-            if (r.cor) partesInfo.push(r.cor);
-            const info = partesInfo.length ? partesInfo.join(" · ") : "—";
+      const linhas = meus.length ? meus.map((r) => {
+            const info = [r.carro, r.cor].filter(Boolean).join(" · ") || "—";
             const marcas = [];
-            if (r.pelicula)     marcas.push(`<span class="marca pel">Para película</span>`);
-            if (r.polimento)    marcas.push(`<span class="marca pol">Para polimento</span>`);
+            if (r.pelicula) marcas.push(`<span class="marca pel">Para película</span>`);
+            if (r.polimento) marcas.push(`<span class="marca pol">Para polimento</span>`);
             if (r.foraListagem) marcas.push(`<span class="marca fora">Fora da listagem</span>`);
-            if (r.substituido)  marcas.push(`<span class="marca subs">Substituído</span>`);
-            if (r.observacao)   marcas.push(`<span class="marca obs">${esc(r.observacao)}</span>`);
+            if (r.substituido) marcas.push(`<span class="marca subs">Substituído</span>`);
+            if (r.observacao) marcas.push(`<span class="marca obs">${esc(r.observacao)}</span>`);
             return `
               <div class="carro-linha">
                 <span class="placa">${esc(r.placa)}</span>
-                <span class="info">
-                  <b>${esc(info)}</b>
-                  <small>${hora(r.ts)}</small>
-                </span>
+                <span class="info"><b>${esc(info)}</b><small>${hora(r.ts)}</small></span>
                 ${marcas.length ? `<span class="marcas">${marcas.join("")}</span>` : ""}
                 <span class="tipo" style="background:${CORES_TIPO[r.tipo] || "#666"}">${TIPOS[r.tipo] || r.tipo}</span>
-                <span class="acoes">
-                  <button class="ed" data-editar="${r.id}">Alterar</button>
-                  <button class="del" data-excluir-carro="${r.id}">Excluir</button>
-                </span>
+                <span class="acoes"><button class="ed" data-editar="${r.id}">Alterar</button><button class="del" data-excluir-carro="${r.id}">Excluir</button></span>
               </div>`;
-          }).join("")
-        : `<div class="row" style="color:var(--mut)">Nenhum carro hoje</div>`;
-      return `
-        <div class="bloco-pessoa" style="--cor:${EQUIPE[nome]}">
-          <h3>${esc(nome)}<small>${meus.length} carro${meus.length === 1 ? "" : "s"}</small></h3>
-          ${linhas}
-        </div>`;
+          }).join("") : `<div class="row" style="color:var(--mut)">Nenhum carro hoje</div>`;
+      return `<div class="bloco-pessoa" style="--cor:${EQUIPE[nome]}"><h3>${esc(nome)}<small>${meus.length} carro${meus.length === 1 ? "" : "s"}</small></h3>${linhas}</div>`;
     }).join("");
-    return blocos.trim() ? blocos : `<div class="busca-vazio">Nenhum carro encontrado com esse filtro.</div>`;
+    return blocos.trim() ? blocos : `<div class="busca-vazio">Nenhum carro.</div>`;
   }
 
   function montarChipsFiltro() {
     const contagem = {};
     Object.keys(TIPOS).forEach((k) => { contagem[k] = 0; });
-    lista.forEach((r) => {
-      if (contagem[r.tipo] !== undefined) contagem[r.tipo]++;
-    });
-    const chips = Object.keys(TIPOS).map((k) => {
-      const ativo = filtroTipo === k;
-      return `<button type="button" data-filtro="${k}" class="${ativo ? "on" : ""}" style="--c:${CORES_TIPO[k]}">
-        <span class="cor" style="background:${CORES_TIPO[k]}"></span>${TIPOS[k]}
-        <span class="cont">${contagem[k]}</span>
-      </button>`;
-    }).join("");
-    const ativoTodos = filtroTipo === "";
-    return `
-      <button type="button" data-filtro="" class="${ativoTodos ? "on" : ""}" style="--c:var(--brand)">
-        Todos <span class="cont">${lista.length}</span>
-      </button>
-      ${chips}`;
+    lista.forEach((r) => { if (contagem[r.tipo] !== undefined) contagem[r.tipo]++; });
+    const chips = Object.keys(TIPOS).map((k) => `<button type="button" data-filtro="${k}" class="${filtroTipo === k ? "on" : ""}" style="--c:${CORES_TIPO[k]}"><span class="cor" style="background:${CORES_TIPO[k]}"></span>${TIPOS[k]}<span class="cont">${contagem[k]}</span></button>`).join("");
+    return `<button type="button" data-filtro="" class="${filtroTipo === "" ? "on" : ""}" style="--c:var(--brand)">Todos <span class="cont">${lista.length}</span></button>${chips}`;
   }
 
   function religarAcoesHistorico(v) {
     v.querySelectorAll("[data-editar]").forEach((b) => {
       b.onclick = () => {
-        const r = lista.find((x) => x.id === b.dataset.editar);
-        if (!r) return;
-        pessoa = r.nome;
-        tipo = r.tipo;
-        edit = {
-          id: r.id, k: r.tipo,
-          carro: r.carro || "",
-          placa: r.placa || "",
-          cor: r.cor || "",
-          pelicula: !!r.pelicula,
-          polimento: !!r.polimento,
-          foraListagem: !!r.foraListagem,
-          substituido: !!r.substituido,
-          observacao: r.observacao || "",
-          origem: "historico"
-        };
-        etapa = "formulario";
-        render();
+        const r = lista.find((x) => x.id === b.dataset.editar); if (!r) return;
+        pessoa = r.nome; tipo = r.tipo;
+        edit = { id: r.id, k: r.tipo, carro: r.carro || "", placa: r.placa || "", cor: r.cor || "", pelicula: !!r.pelicula, polimento: !!r.polimento, foraListagem: !!r.foraListagem, substituido: !!r.substituido, observacao: r.observacao || "", origem: "historico" };
+        etapa = "formulario"; render();
       };
     });
-    v.querySelectorAll("[data-excluir-carro]").forEach((b) => {
-      b.onclick = () => excluirCarro(b.dataset.excluirCarro);
-    });
+    v.querySelectorAll("[data-excluir-carro]").forEach((b) => { b.onclick = () => excluirCarro(b.dataset.excluirCarro); });
   }
 
   function religarChipsFiltro(v) {
     v.querySelectorAll("[data-filtro]").forEach((b) => {
-      b.onclick = () => {
-        const k = b.dataset.filtro;
-        filtroTipo = filtroTipo === k ? "" : k;
-        renderHistorico();
-      };
+      b.onclick = () => { const k = b.dataset.filtro; filtroTipo = filtroTipo === k ? "" : k; renderHistorico(); };
     });
   }
 
   function redesenharListaHistorico(v) {
     v.querySelectorAll(".bloco-pessoa, .busca-vazio, .filtros-tipo").forEach((el) => el.remove());
-
-    const termo = normalizar(busca);
-    const filtrados = aplicarFiltros();
-    const blocos = montarBlocosHistorico(filtrados, termo, !!filtroTipo);
-
+    const termo = normalizar(busca); const filtrados = aplicarFiltros(); const blocos = montarBlocosHistorico(filtrados, termo, !!filtroTipo);
     const campoBusca = v.querySelector("#busca");
     campoBusca.insertAdjacentHTML("afterend", `<div class="filtros-tipo">${montarChipsFiltro()}</div>` + blocos);
-
-    religarAcoesHistorico(v);
-    religarChipsFiltro(v);
+    religarAcoesHistorico(v); religarChipsFiltro(v);
   }
 
   function renderHistorico() {
     const v = $("#v");
-
-    const termo = normalizar(busca);
-    const filtrados = aplicarFiltros();
-    const blocos = montarBlocosHistorico(filtrados, termo, !!filtroTipo);
-
+    const termo = normalizar(busca); const filtrados = aplicarFiltros(); const blocos = montarBlocosHistorico(filtrados, termo, !!filtroTipo);
     v.innerHTML = `
       <button class="back" id="voltar">‹ Voltar</button>
       <div class="topo-tela">
@@ -1453,19 +1163,12 @@
       ${avisoErro(erro)}
       ${blocos}`;
 
-    $("#voltar").onclick = () => { busca = ""; filtroTipo = ""; etapa = "inicio"; carregar(); };
-
+    $("#voltar").onclick = () => { if (!toqueLivre()) return; busca = ""; filtroTipo = ""; etapa = "inicio"; carregar(); };
     const campoBusca = $("#busca");
-    campoBusca.addEventListener("input", () => {
-      busca = campoBusca.value;
-      redesenharListaHistorico(v);
-    });
-
-    religarAcoesHistorico(v);
-    religarChipsFiltro(v);
+    campoBusca.addEventListener("input", () => { busca = campoBusca.value; redesenharListaHistorico(v); });
+    religarAcoesHistorico(v); religarChipsFiltro(v);
   }
 
-  // ---------- Início ----------
   diaDosDados = "";
   carregarDoCache();
   carregar();
@@ -1474,16 +1177,11 @@
   setInterval(() => {
     if (etapa === "formulario") return;
     const novoDia = diaOperacional();
-    if (novoDia !== diaAtualVisivel) {
-      diaAtualVisivel = novoDia;
-      carregar();
-    }
+    if (novoDia !== diaAtualVisivel) { diaAtualVisivel = novoDia; carregar(); }
   }, 30000);
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) return;
-    if (etapa === "formulario" || ocupado) return;
-    if (Date.now() - ultimaCarga < 15000) return;
+    if (document.hidden || etapa === "formulario" || ocupado || (Date.now() - ultimaCarga < 15000)) return;
     carregar();
   });
 </script>
