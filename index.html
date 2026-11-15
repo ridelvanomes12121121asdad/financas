@@ -331,11 +331,9 @@
       const hoje = diaOperacional();
       if (nova.length) {
         const corpo = { dados: nova, dia: hoje };
-        await api("PUT", "planilha", corpo);
-        try { await api("PUT", "planilhas/" + hoje, corpo); } catch (e) {}   // histórico: não interrompe se falhar
+        await Promise.all([api("PUT", "planilha", corpo), api("PUT", "planilhas/" + hoje, corpo).catch(() => {})]);   // histórico: não interrompe se falhar
       } else {
-        await api("DELETE", "planilha");
-        try { await api("DELETE", "planilhas/" + hoje); } catch (e) {}
+        await Promise.all([api("DELETE", "planilha"), api("DELETE", "planilhas/" + hoje).catch(() => {})]);
       }
     } catch (e) {
       alert("Não foi possível salvar no banco: " + e.message);
@@ -592,10 +590,13 @@
     } catch (e) {}
   }
 
-  async function api(metodo, caminho, corpo) {
+  async function api(metodo, caminho, corpo, consulta) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 12000);   // não deixa a tela esperando para sempre
     let resposta;
-    try { resposta = await fetch(DB + "/" + caminho + ".json", { method: metodo, headers: { "Content-Type": "application/json" }, body: corpo ? JSON.stringify(corpo) : undefined, cache: "no-store" }); }
-    catch (e) { throw new Error("Sem conexão com o banco de dados."); }
+    try { resposta = await fetch(DB + "/" + caminho + ".json" + (consulta || ""), { method: metodo, headers: { "Content-Type": "application/json" }, body: corpo ? JSON.stringify(corpo) : undefined, cache: "no-store", signal: ctl.signal }); }
+    catch (e) { throw new Error(e && e.name === "AbortError" ? "O banco demorou para responder." : "Sem conexão com o banco de dados."); }
+    finally { clearTimeout(t); }
     if (resposta.status === 401 || resposta.status === 403) throw new Error("O banco recusou o acesso.");
     if (!resposta.ok) throw new Error("Erro do banco (" + resposta.status + ").");
     return resposta.json();
@@ -603,61 +604,34 @@
 
   function sufixoCache() { return " Mostrando os dados salvos" + (atualizadoEm ? " às " + hora(atualizadoEm.getTime()) : "") + "."; }
 
+  let arquivoGarantido = false, placasEm = 0;
+
   async function carregar() {
     const meu = ++seqCarga;
     dia = diaOperacional();
 
     if (diaDosDados !== dia) {
-      lista = []; idas = []; faltas = [];
+      lista = []; idas = []; faltas = []; placasBanco = []; placasEm = 0; arquivoGarantido = false;
       temLista = false; temIdas = false; atualizadoEm = null; diaDosDados = dia;
     }
 
     carregando = true; erro = ""; erroIda = ""; renderSeguro();
 
-    try {
-      const dados = await api("GET", "lavagens/" + dia);
-      if (meu !== seqCarga) return;
-      lista = paraLista(dados);
-      temLista = true;
-    } catch (e) { if (meu === seqCarga) erro = e.message; }
+    // As 4 leituras saem ao mesmo tempo (antes eram uma depois da outra)
+    const [rL, rI, rF, rP] = await Promise.allSettled([
+      api("GET", "lavagens/" + dia), api("GET", "showroom/" + dia),
+      api("GET", "faltas/" + dia), api("GET", "planilha")
+    ]);
+    if (meu !== seqCarga) return;
 
-    try {
-      const dados = await api("GET", "showroom/" + dia);
-      if (meu !== seqCarga) return;
-      idas = paraLista(dados);
-      temIdas = true;
-    } catch (e) { if (meu === seqCarga) erroIda = e.message; }
-
-    try {
-      const dados = await api("GET", "faltas/" + dia);
-      if (meu === seqCarga) faltas = Object.values(dados || {}).map(f => f.nome);
-    } catch (e) {}
-
-    // Chassis de todas as lavagens salvas (para o cruzamento com a planilha)
-    try {
-      const todas = await api("GET", "lavagens");
-      if (meu === seqCarga) {
-        placasBanco = [];
-        Object.values(todas || {}).forEach((d) => Object.values(d || {}).forEach((r) => { if (r && r.placa) placasBanco.push(r.placa); }));
-      }
-    } catch (e) {}
-
-    // Planilha salva no banco
-    try {
-      const p = await api("GET", "planilha");
-      if (meu === seqCarga && editandoIdx === null) {
-        // só vale a planilha colocada hoje; a de dias anteriores fica de fora até colocarem uma nova
-        dadosTabela = (p && p.dia === diaOperacional() && Array.isArray(p.dados)) ? p.dados : [];
-        desenharTabela();
-        // garante que a planilha de hoje também esteja guardada no histórico do dia
-        if (dadosTabela.length) {
-          try {
-            const arq = await api("GET", "planilhas/" + diaOperacional());
-            if (!arq || !Array.isArray(arq.dados)) await api("PUT", "planilhas/" + diaOperacional(), { dados: dadosTabela, dia: diaOperacional() });
-          } catch (e) {}
-        }
-      }
-    } catch (e) {}
+    if (rL.status === "fulfilled") { lista = paraLista(rL.value); temLista = true; } else erro = rL.reason.message;
+    if (rI.status === "fulfilled") { idas = paraLista(rI.value); temIdas = true; } else erroIda = rI.reason.message;
+    if (rF.status === "fulfilled") faltas = Object.values(rF.value || {}).map((f) => f.nome);
+    if (rP.status === "fulfilled" && editandoIdx === null) {
+      const p = rP.value;
+      dadosTabela = (p && p.dia === dia && Array.isArray(p.dados)) ? p.dados : [];
+      desenharTabela();
+    }
 
     if (!erro && !erroIda) atualizadoEm = new Date();
     if (erro && temLista) erro += sufixoCache();
@@ -667,9 +641,39 @@
     ultimaCarga = Date.now();
     gravarCache();
     renderSeguro();
-    
-    // CRUZAMENTO AUTOMÁTICO DOS DADOS
     sincronizarPlanilhaComBanco();
+
+    // Tarefas pesadas ficam em segundo plano: não seguram a tela
+    garantirArquivoDoDia();
+    carregarChassisRecentes(meu);
+  }
+
+  function atualizarSeVelho() { if (Date.now() - ultimaCarga > 20000) carregar(); }
+
+  // Guarda a planilha de hoje no histórico (1 vez por sessão, em segundo plano)
+  function garantirArquivoDoDia() {
+    if (arquivoGarantido || !dadosTabela.length) return;
+    arquivoGarantido = true;
+    const hoje = diaOperacional();
+    api("GET", "planilhas/" + hoje).then((arq) => {
+      if (!arq || !Array.isArray(arq.dados)) return api("PUT", "planilhas/" + hoje, { dados: dadosTabela, dia: hoje });
+    }).catch(() => {});
+  }
+
+  // Em vez de baixar o histórico INTEIRO (cresce todo dia), baixa só os últimos 45 dias,
+  // só se houver planilha, e no máximo a cada 10 minutos.
+  async function carregarChassisRecentes(meu) {
+    if (!dadosTabela.length || Date.now() - placasEm < 600000) return;
+    placasEm = Date.now();
+    try {
+      const desde = diaOperacionalDe(Date.now() - 45 * 86400000);
+      const todas = await api("GET", "lavagens", null, "?orderBy=" + encodeURIComponent('"$key"') + "&startAt=" + encodeURIComponent('"' + desde + '"'));
+      if (meu !== seqCarga) return;
+      const novas = [];
+      Object.values(todas || {}).forEach((d) => Object.values(d || {}).forEach((r) => { if (r && r.placa) novas.push(r.placa); }));
+      placasBanco = novas;
+      sincronizarPlanilhaComBanco();
+    } catch (e) { placasEm = 0; }
   }
 
   // =========================================
@@ -687,8 +691,25 @@
   const ORDEM_STATUS = ["pendente", "lavado", "substituido"];
   const ROTULO_STATUS = { pendente: "Pendente", lavado: "✔ Lavado", substituido: "Substituído" };
 
-  function baseChassis() { return placasBanco.length ? placasBanco : lista.map((r) => r.placa); }
-  function statusAuto(chassi) { return baseChassis().some((p) => bate(chassi, p)) ? "lavado" : "pendente"; }
+  let indiceChassis = new Map();
+  function montarIndice() {
+    indiceChassis = new Map();
+    const add = (p) => {
+      const d = String(p || "").replace(/\D/g, "");
+      if (d.length < 4) return;
+      const k = d.slice(-4);
+      const l = indiceChassis.get(k);
+      if (l) l.push(d); else indiceChassis.set(k, [d]);
+    };
+    placasBanco.forEach(add);
+    lista.forEach((r) => add(r.placa));
+  }
+  function statusAuto(chassi) {
+    const d = String(chassi || "").replace(/\D/g, "");
+    if (d.length < 4) return "pendente";
+    const c = indiceChassis.get(d.slice(-4));
+    return c && c.some((p) => bate(d, p)) ? "lavado" : "pendente";
+  }
   function statusEfetivo(linha, chassi) {
     const m = linha && linha.status;
     return ORDEM_STATUS.includes(m) ? m : statusAuto(chassi);
@@ -696,6 +717,7 @@
 
   function sincronizarPlanilhaComBanco() {
     if (dadosTabela.length === 0) return;
+    montarIndice();
     let nL = 0, nS = 0, nP = 0;
     document.querySelectorAll('#corpoPlanilha tr').forEach((tr) => {
       const linha = dadosTabela[Number(tr.dataset.i)];
@@ -728,8 +750,10 @@
       if (proximo === statusAuto(String(linha.chassi || ""))) delete linha.status; else linha.status = proximo;
       sincronizarPlanilhaComBanco();
       try {
-        await api("PUT", "planilha/dados/" + i, linha);
-        try { await api("PUT", "planilhas/" + diaOperacional() + "/dados/" + i, linha); } catch (e) {}   // histórico
+        await Promise.all([
+          api("PUT", "planilha/dados/" + i, linha),
+          api("PUT", "planilhas/" + diaOperacional() + "/dados/" + i, linha).catch(() => {})   // histórico
+        ]);
       }
       catch (err) { toast("Não foi possível salvar o status"); }
       return;
@@ -815,16 +839,17 @@
     try {
       dia = diaOperacional();
       const agora = Date.now();
-      await api("POST", "showroom/" + dia, { nome: nome, ts: agora, detalhe: detalhe || "Apenas check-in" });
-      toast(nome + " registrado");
-      await carregar();
+      const reg = { nome: nome, ts: agora, detalhe: detalhe || "Apenas check-in" };
+      const res = await api("POST", "showroom/" + dia, reg);
+      idas.push({ id: res && res.name, ...reg }); temIdas = true;
+      toast(nome + " registrado"); gravarCache(); render();
     } catch (e) { erroIda = e.message; render(); }
     ocupado = false;
   }
   
   async function excluirIda(id) {
     if (!confirm("Excluir esta ida?")) return;
-    try { await api("DELETE", "showroom/" + dia + "/" + id); toast("Excluído"); await carregar(); } 
+    try { await api("DELETE", "showroom/" + dia + "/" + id); idas = idas.filter((x) => x.id !== id); toast("Excluído"); gravarCache(); render(); } 
     catch (e) { erroIda = e.message; render(); }
   }
 
@@ -835,14 +860,14 @@
     try {
       dia = diaOperacional();
       await api("POST", "faltas/" + dia, { nome: nome, ts: Date.now() });
-      toast("Falta registrada"); await carregar();
+      faltas.push(nome); toast("Falta registrada"); gravarCache(); render();
     } catch (e) { toast("Erro."); btn.disabled = false; }
     ocupado = false;
   }
 
   async function excluirCarro(id) {
     if (!id || !confirm("Excluir este carro?")) return;
-    try { await api("DELETE", "lavagens/" + dia + "/" + id); toast("Excluído"); await carregar(); } 
+    try { await api("DELETE", "lavagens/" + dia + "/" + id); lista = lista.filter((x) => x.id !== id); toast("Excluído"); gravarCache(); render(); sincronizarPlanilhaComBanco(); } 
     catch (e) { erro = e.message; render(); }
   }
 
@@ -911,7 +936,7 @@
       </div>
       ${avisoErro(erro)}`;
 
-    $("#voltar").onclick = () => { if (!toqueLivre()) return; pessoa = null; etapa = "inicio"; carregar(); };
+    $("#voltar").onclick = () => { if (!toqueLivre()) return; pessoa = null; etapa = "inicio"; render(); atualizarSeVelho(); };
     v.querySelectorAll("[data-tipo]").forEach((b) => {
       b.onclick = () => { if (!toqueLivre()) return; tipo = b.dataset.tipo; edit = null; etapa = "formulario"; render(); };
     });
@@ -1045,15 +1070,19 @@
       $("#salvar").disabled = true;
       const veioDoHistorico = edit && edit.origem === "historico";
       try {
+        const campos = { tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao };
         if (edit) {
-          await api("PATCH", "lavagens/" + dia + "/" + edit.id, { tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao });
+          await api("PATCH", "lavagens/" + dia + "/" + edit.id, campos);
+          const r = lista.find((x) => x.id === edit.id); if (r) Object.assign(r, campos);
         } else {
           dia = diaOperacional();
-          await api("POST", "lavagens/" + dia, { nome: pessoa, tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao, ts: Date.now() });
+          const reg = { nome: pessoa, ...campos, ts: Date.now() };
+          const res = await api("POST", "lavagens/" + dia, reg);
+          lista.push({ id: res && res.name, ...reg }); temLista = true;
         }
         toast("Salvo · " + TIPOS[tipoFinal]);
         edit = null; tipo = null; etapa = veioDoHistorico ? "historico" : "colaborador";
-        await carregar();
+        atualizadoEm = new Date(); gravarCache(); render(); sincronizarPlanilhaComBanco();
       } catch (e) {
         erro = e.message; edit = null; tipo = null; etapa = "colaborador"; render();
       }
@@ -1083,7 +1112,7 @@
       ${avisoErro(erroIda)}
       <div class="sec"><h3>Hoje (${idas.length})</h3>${linhasIdas}</div>`;
 
-    $("#voltar").onclick = () => { if (!toqueLivre()) return; etapa = "inicio"; carregar(); };
+    $("#voltar").onclick = () => { if (!toqueLivre()) return; etapa = "inicio"; render(); atualizarSeVelho(); };
     v.querySelectorAll("[data-nome]").forEach((b) => { b.onclick = () => { if (toqueLivre()) escolherDetalheIda(b.dataset.nome); }; });
     v.querySelectorAll("[data-excluir]").forEach((b) => { b.onclick = () => excluirIda(b.dataset.excluir); });
   }
@@ -1163,7 +1192,7 @@
       ${avisoErro(erro)}
       ${blocos}`;
 
-    $("#voltar").onclick = () => { if (!toqueLivre()) return; busca = ""; filtroTipo = ""; etapa = "inicio"; carregar(); };
+    $("#voltar").onclick = () => { if (!toqueLivre()) return; busca = ""; filtroTipo = ""; etapa = "inicio"; render(); atualizarSeVelho(); };
     const campoBusca = $("#busca");
     campoBusca.addEventListener("input", () => { busca = campoBusca.value; redesenharListaHistorico(v); });
     religarAcoesHistorico(v); religarChipsFiltro(v);
