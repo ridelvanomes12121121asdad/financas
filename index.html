@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b2a3f">
 <title>Painel da Lavagem e Planilha</title>
+<link rel="preconnect" href="https://controle-de-lavagens-78b2e-default-rtdb.firebaseio.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
   /* =========================================
      ESTILOS DO PAINEL
@@ -235,6 +237,36 @@
   input.cel-in { width: 100%; min-width: 90px; font-size: 14px; font-weight: 700; letter-spacing: normal; text-align: left; text-transform: uppercase; padding: 8px; border-radius: 6px; border: 2px solid var(--line); background: var(--card); color: var(--ink); }
   label.cel-red { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; text-transform: none; }
   input.cel-chk { width: 20px; height: 20px; padding: 0; font-size: 14px; letter-spacing: normal; }
+
+  /* ===== Box e próximo a lavar ===== */
+  .box-btn { background: #0f766e; color: #fff; box-shadow: none; margin-top: 4px; }
+  .big.mini-nome { min-height: 64px; font-size: 22px; color: #fff; box-shadow: none; }
+  .big.mini-nome small { font-size: 13px; }
+  .prox-agora { display: flex; align-items: center; gap: 12px; border-left: 10px solid var(--cor); background: var(--soft); border-radius: 12px; padding: 14px 16px; margin: 10px 0 12px; }
+  .prox-agora b { font-size: 30px; color: var(--cor); }
+  .prox-agora small { display: block; color: var(--mut); font-size: 14px; }
+  .sec p.nota-box { margin: 6px 0 0; color: var(--mut); font-size: 15px; }
+  .sec .stack { margin: 12px 0 14px; }
+
+  /* ===== Janelas de confirmação do próprio site ===== */
+  .modal-fundo.dlg-fundo { z-index: 150; align-items: center; }
+  .dlg h3 { font-size: 24px; }
+  .dlg p { white-space: pre-line; color: var(--ink); font-size: 18px; margin: 4px 0 18px; }
+
+  /* ===== Box 1 / Box 2: botões que expandem ===== */
+  .stack.duas { grid-template-columns: repeat(2, 1fr); }
+  .box-acc { background: var(--card); border-radius: 14px; margin-top: 12px; overflow: hidden; box-shadow: inset 0 0 0 2px var(--line); border-left: 10px solid var(--cor, var(--line)); }
+  .box-acc.aberto { box-shadow: inset 0 0 0 2px var(--brand); }
+  .box-cab { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: var(--ink); font: inherit; padding: 16px 18px; cursor: pointer; text-align: left; touch-action: manipulation; }
+  .box-cab:active { background: var(--soft); }
+  .box-cab .t1 { display: block; font-size: 26px; font-weight: 700; }
+  .box-cab .t2 { display: block; font-size: 15px; font-weight: 500; color: var(--mut); margin-top: 2px; }
+  .box-cab .seta { margin-left: auto; flex: none; width: 10px; height: 10px; margin-right: 4px; border-right: 3px solid var(--mut); border-bottom: 3px solid var(--mut); transform: rotate(45deg); transition: transform .2s; }
+  .box-acc.aberto .seta { transform: rotate(-135deg); margin-top: 6px; }
+  .box-corpo { padding: 2px 14px 16px; border-top: 1px solid var(--line); }
+  .box-corpo .pergunta { margin: 14px 0 10px; font-size: 17px; font-weight: 700; }
+  .btn-apagar { width: 100%; margin-top: 12px; padding: 14px; border: 2px dashed var(--of); border-radius: 12px; background: transparent; color: var(--of); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+  .btn-apagar:active { transform: scale(0.97); }
 </style>
 </head>
 <body>
@@ -331,12 +363,15 @@
       const hoje = diaOperacional();
       if (nova.length) {
         const corpo = { dados: nova, dia: hoje };
-        await Promise.all([api("PUT", "planilha", corpo), api("PUT", "planilhas/" + hoje, corpo).catch(() => {})]);   // histórico: não interrompe se falhar
+        await api("PATCH", "planilha", corpo);   // PATCH: mantém box1, box2 e próximo guardados ao lado
+        try { await api("PUT", "planilhas/" + hoje, corpo); } catch (e) {}   // histórico: não interrompe se falhar
       } else {
-        await Promise.all([api("DELETE", "planilha"), api("DELETE", "planilhas/" + hoje).catch(() => {})]);
+        await api("DELETE", "planilha/dados");
+        await api("DELETE", "planilha/dia");
+        try { await api("DELETE", "planilhas/" + hoje); } catch (e) {}
       }
     } catch (e) {
-      alert("Não foi possível salvar no banco: " + e.message);
+      await avisar("Não foi possível salvar no banco: " + e.message);
       return false;
     }
     dadosTabela = nova;
@@ -363,12 +398,12 @@
       listaNova = listaNova.filter((l) => l && typeof l === "object");
       if (!listaNova.length) throw new Error("Lista vazia.");
     } catch (e) {
-      alert("Erro ao ler o texto. Verifique se copiou o JSON inteiro.");
+      await avisar("Verifique se copiou o JSON inteiro.", "Não consegui ler o texto");
       return;
     }
 
     if (modoImport === "substituir" && dadosTabela.length &&
-        !confirm("Isto vai substituir as " + dadosTabela.length + " linhas que já estão na planilha. Continuar?")) return;
+        !(await perguntar("Isto vai substituir as " + dadosTabela.length + " linhas que já estão na planilha.", { titulo: "Substituir a planilha?", ok: "Substituir", perigo: true }))) return;
 
     const final = modoImport === "adicionar" ? copiaDaLista().concat(listaNova) : listaNova;
     if (!(await persistir(final))) return;
@@ -393,7 +428,7 @@
 
   async function limparPlanilha() {
     if (!dadosTabela.length) return;
-    if (!confirm("Excluir TODA a planilha (" + dadosTabela.length + " linhas)? Isso apaga também do outro painel e não dá para desfazer.")) return;
+    if (!(await perguntar("Isso apaga as " + dadosTabela.length + " linhas, inclusive no outro painel, e não dá para desfazer.", { titulo: "Excluir toda a planilha?", ok: "Excluir tudo", perigo: true }))) return;
     if (!(await persistir([]))) return;
     editandoIdx = null; linhaNova = false;
     toast("Planilha apagada");
@@ -467,6 +502,8 @@
   const CORES_TIPO = { novo: "#1b7f4b", of: "#b3382c", teste: "#b86e00", show: "#1f5fbf", outros: "#6b7280" };
 
   const FUSO = "America/Fortaleza";
+  const FMT_HORA = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO });
+  const FMT_DIA = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" });
   const CHAVE_CACHE = "controle-lavagem:cache:v2";
 
   const MODELOS = [
@@ -495,7 +532,9 @@
   let busca = "", filtroTipo = "";
   let diaDosDados = "", temLista = false, temIdas = false, atualizadoEm = null;
   let seqCarga = 0, ultimaCarga = 0;
-  let placasBanco = [];
+  let placasBanco = [], placasDig = [];
+  let proximoManual = null, boxInfo = { box1: null, box2: null }, ultimoTsLavagem = 0, erroBox = "", boxAberto = null;
+  const NOMES = Object.keys(EQUIPE);
 
   const $ = (s) => document.querySelector(s);
 
@@ -508,22 +547,25 @@
   function toqueLivre() {
     const agora = Date.now();
     if (agora < bloqueioToqueAte) return false;
-    bloqueioToqueAte = agora + 500;
+    bloqueioToqueAte = agora + 350;
     return true;
   }
-  document.addEventListener("pointerdown", () => { ultimoToque = Date.now(); }, true);
+  let dedoNaTela = false;
+  document.addEventListener("pointerdown", () => { dedoNaTela = true; ultimoToque = Date.now(); }, true);
+  document.addEventListener("pointerup", () => { dedoNaTela = false; ultimoToque = Date.now(); }, true);
+  document.addEventListener("pointercancel", () => { dedoNaTela = false; ultimoToque = Date.now(); }, true);
   function renderSeguro() {
     if (etapa === "formulario") return;
-    if (Date.now() - ultimoToque < 800) {
+    if (dedoNaTela || Date.now() - ultimoToque < 150) {
       clearTimeout(renderSeguro.t);
-      renderSeguro.t = setTimeout(renderSeguro, 400);
+      renderSeguro.t = setTimeout(renderSeguro, 120);
       return;
     }
     render();
   }
 
   function diaOperacionalDe(ms) {
-    const f = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" });
+    const f = FMT_DIA;
     const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
     return p.year + "-" + p.month + "-" + p.day;
   }
@@ -540,7 +582,7 @@
   function hora(ts) {
     const n = Number(ts);
     if (!isFinite(n) || n <= 0) return "—";
-    return new Date(n).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO });
+    return FMT_HORA.format(new Date(n));
   }
   
   function toast(mensagem) {
@@ -591,12 +633,9 @@
   }
 
   async function api(metodo, caminho, corpo, consulta) {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 12000);   // não deixa a tela esperando para sempre
     let resposta;
-    try { resposta = await fetch(DB + "/" + caminho + ".json" + (consulta || ""), { method: metodo, headers: { "Content-Type": "application/json" }, body: corpo ? JSON.stringify(corpo) : undefined, cache: "no-store", signal: ctl.signal }); }
-    catch (e) { throw new Error(e && e.name === "AbortError" ? "O banco demorou para responder." : "Sem conexão com o banco de dados."); }
-    finally { clearTimeout(t); }
+    try { resposta = await fetch(DB + "/" + caminho + ".json" + (consulta || ""), { method: metodo, headers: { "Content-Type": "application/json" }, body: corpo ? JSON.stringify(corpo) : undefined, cache: "no-store" }); }
+    catch (e) { throw new Error("Sem conexão com o banco de dados."); }
     if (resposta.status === 401 || resposta.status === 403) throw new Error("O banco recusou o acesso.");
     if (!resposta.ok) throw new Error("Erro do banco (" + resposta.status + ").");
     return resposta.json();
@@ -604,34 +643,55 @@
 
   function sufixoCache() { return " Mostrando os dados salvos" + (atualizadoEm ? " às " + hora(atualizadoEm.getTime()) : "") + "."; }
 
-  let arquivoGarantido = false, placasEm = 0;
+  // Lavagens dos últimos 90 dias (para cruzar chassis e saber a última lavagem).
+  // Só traz o período recente em vez de todo o histórico; se o banco não aceitar o filtro, traz tudo.
+  async function lavagensRecentes() {
+    const d = new Date(); d.setDate(d.getDate() - 90);
+    const desde = diaOperacionalDe(d.getTime());
+    try { return await api("GET", "lavagens", undefined, '?orderBy=%22%24key%22&startAt=%22' + desde + '%22'); }
+    catch (e) { return await api("GET", "lavagens"); }
+  }
+
+  let arquivoVerificado = false;
 
   async function carregar() {
     const meu = ++seqCarga;
     dia = diaOperacional();
 
     if (diaDosDados !== dia) {
-      lista = []; idas = []; faltas = []; placasBanco = []; placasEm = 0; arquivoGarantido = false;
+      lista = []; idas = []; faltas = [];
       temLista = false; temIdas = false; atualizadoEm = null; diaDosDados = dia;
     }
 
     carregando = true; erro = ""; erroIda = ""; renderSeguro();
 
-    // As 4 leituras saem ao mesmo tempo (antes eram uma depois da outra)
-    const [rL, rI, rF, rP] = await Promise.allSettled([
-      api("GET", "lavagens/" + dia), api("GET", "showroom/" + dia),
-      api("GET", "faltas/" + dia), api("GET", "planilha")
-    ]);
-    if (meu !== seqCarga) return;
+    // Todos os pedidos saem ao mesmo tempo (antes eram um depois do outro)
+    const pLista = api("GET", "lavagens/" + dia);
+    const pIdas = api("GET", "showroom/" + dia);
+    const pFaltas = api("GET", "faltas/" + dia);
+    const pTodas = lavagensRecentes();
+    const pPlan = api("GET", "planilha");     // traz planilha, próximo e box 1/2 de uma vez
+    [pLista, pIdas, pFaltas, pTodas, pPlan].forEach((p) => p.catch(() => {}));
 
-    if (rL.status === "fulfilled") { lista = paraLista(rL.value); temLista = true; } else erro = rL.reason.message;
-    if (rI.status === "fulfilled") { idas = paraLista(rI.value); temIdas = true; } else erroIda = rI.reason.message;
-    if (rF.status === "fulfilled") faltas = Object.values(rF.value || {}).map((f) => f.nome);
-    if (rP.status === "fulfilled" && editandoIdx === null) {
-      const p = rP.value;
-      dadosTabela = (p && p.dia === dia && Array.isArray(p.dados)) ? p.dados : [];
-      desenharTabela();
-    }
+    // ---- 1ª etapa: o essencial da tela ----
+    try {
+      const dados = await pLista;
+      if (meu !== seqCarga) return;
+      lista = paraLista(dados);
+      temLista = true;
+    } catch (e) { if (meu === seqCarga) erro = e.message; }
+
+    try {
+      const dados = await pIdas;
+      if (meu !== seqCarga) return;
+      idas = paraLista(dados);
+      temIdas = true;
+    } catch (e) { if (meu === seqCarga) erroIda = e.message; }
+
+    try {
+      const dados = await pFaltas;
+      if (meu === seqCarga) faltas = Object.values(dados || {}).map(f => f.nome);
+    } catch (e) {}
 
     if (!erro && !erroIda) atualizadoEm = new Date();
     if (erro && temLista) erro += sufixoCache();
@@ -641,39 +701,48 @@
     ultimaCarga = Date.now();
     gravarCache();
     renderSeguro();
-    sincronizarPlanilhaComBanco();
 
-    // Tarefas pesadas ficam em segundo plano: não seguram a tela
-    garantirArquivoDoDia();
-    carregarChassisRecentes(meu);
-  }
-
-  function atualizarSeVelho() { if (Date.now() - ultimaCarga > 20000) carregar(); }
-
-  // Guarda a planilha de hoje no histórico (1 vez por sessão, em segundo plano)
-  function garantirArquivoDoDia() {
-    if (arquivoGarantido || !dadosTabela.length) return;
-    arquivoGarantido = true;
-    const hoje = diaOperacional();
-    api("GET", "planilhas/" + hoje).then((arq) => {
-      if (!arq || !Array.isArray(arq.dados)) return api("PUT", "planilhas/" + hoje, { dados: dadosTabela, dia: hoje });
-    }).catch(() => {});
-  }
-
-  // Em vez de baixar o histórico INTEIRO (cresce todo dia), baixa só os últimos 45 dias,
-  // só se houver planilha, e no máximo a cada 10 minutos.
-  async function carregarChassisRecentes(meu) {
-    if (!dadosTabela.length || Date.now() - placasEm < 600000) return;
-    placasEm = Date.now();
+    // ---- 2ª etapa: planilha, chassis, próximo e box (já estavam a caminho) ----
     try {
-      const desde = diaOperacionalDe(Date.now() - 45 * 86400000);
-      const todas = await api("GET", "lavagens", null, "?orderBy=" + encodeURIComponent('"$key"') + "&startAt=" + encodeURIComponent('"' + desde + '"'));
-      if (meu !== seqCarga) return;
-      const novas = [];
-      Object.values(todas || {}).forEach((d) => Object.values(d || {}).forEach((r) => { if (r && r.placa) novas.push(r.placa); }));
-      placasBanco = novas;
-      sincronizarPlanilhaComBanco();
-    } catch (e) { placasEm = 0; }
+      const todas = await pTodas;
+      if (meu === seqCarga) {
+        placasBanco = [];
+        ultimoTsLavagem = 0;
+        Object.values(todas || {}).forEach((d) => Object.values(d || {}).forEach((r) => {
+          if (r && r.placa) placasBanco.push(r.placa);
+          const t = Number(r && r.ts);
+          if (t > ultimoTsLavagem) ultimoTsLavagem = t;
+        }));
+        placasDig = [...new Set(placasBanco.map(apenasDigitos).filter((x) => x.length >= 4))];
+      }
+    } catch (e) {}
+
+    try {
+      const p = await pPlan;
+      if (meu === seqCarga) {
+        proximoManual = (p && p.proximo && p.proximo.nome) ? p.proximo : null;
+        boxInfo.box1 = (p && p.box1 && p.box1.nome) ? p.box1 : null;
+        boxInfo.box2 = (p && p.box2 && p.box2.nome) ? p.box2 : null;
+        if (editandoIdx === null) {
+          // só vale a planilha colocada hoje; a de dias anteriores fica de fora até colocarem uma nova
+          dadosTabela = (p && p.dia === diaOperacional() && Array.isArray(p.dados)) ? p.dados : [];
+          desenharTabela();
+          // garante (uma única vez) que a planilha de hoje também esteja guardada no histórico do dia
+          if (dadosTabela.length && !arquivoVerificado) {
+            arquivoVerificado = true;
+            const hoje = diaOperacional(), copia = dadosTabela;
+            api("GET", "planilhas/" + hoje)
+              .then((arq) => { if (!arq || !Array.isArray(arq.dados)) return api("PUT", "planilhas/" + hoje, { dados: copia, dia: hoje }); })
+              .catch(() => {});
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (meu === seqCarga) {
+      sincronizarPlanilhaComBanco();                         // CRUZAMENTO AUTOMÁTICO DOS DADOS
+      if (etapa === "inicio" || etapa === "box") renderSeguro();   // atualiza próximo a lavar / box
+    }
   }
 
   // =========================================
@@ -691,24 +760,15 @@
   const ORDEM_STATUS = ["pendente", "lavado", "substituido"];
   const ROTULO_STATUS = { pendente: "Pendente", lavado: "✔ Lavado", substituido: "Substituído" };
 
-  let indiceChassis = new Map();
-  function montarIndice() {
-    indiceChassis = new Map();
-    const add = (p) => {
-      const d = String(p || "").replace(/\D/g, "");
-      if (d.length < 4) return;
-      const k = d.slice(-4);
-      const l = indiceChassis.get(k);
-      if (l) l.push(d); else indiceChassis.set(k, [d]);
-    };
-    placasBanco.forEach(add);
-    lista.forEach((r) => add(r.placa));
+  const apenasDigitos = (t) => String(t || "").replace(/\D/g, "");
+  function bateDig(a, b) {
+    const n = Math.min(5, a.length, b.length);
+    return n >= 4 && a.slice(-n) === b.slice(-n);
   }
+  function baseDigitos() { return placasDig.length ? placasDig : lista.map((r) => apenasDigitos(r.placa)); }
   function statusAuto(chassi) {
-    const d = String(chassi || "").replace(/\D/g, "");
-    if (d.length < 4) return "pendente";
-    const c = indiceChassis.get(d.slice(-4));
-    return c && c.some((p) => bate(d, p)) ? "lavado" : "pendente";
+    const a = apenasDigitos(chassi);
+    return baseDigitos().some((b) => bateDig(a, b)) ? "lavado" : "pendente";
   }
   function statusEfetivo(linha, chassi) {
     const m = linha && linha.status;
@@ -717,7 +777,6 @@
 
   function sincronizarPlanilhaComBanco() {
     if (dadosTabela.length === 0) return;
-    montarIndice();
     let nL = 0, nS = 0, nP = 0;
     document.querySelectorAll('#corpoPlanilha tr').forEach((tr) => {
       const linha = dadosTabela[Number(tr.dataset.i)];
@@ -750,10 +809,8 @@
       if (proximo === statusAuto(String(linha.chassi || ""))) delete linha.status; else linha.status = proximo;
       sincronizarPlanilhaComBanco();
       try {
-        await Promise.all([
-          api("PUT", "planilha/dados/" + i, linha),
-          api("PUT", "planilhas/" + diaOperacional() + "/dados/" + i, linha).catch(() => {})   // histórico
-        ]);
+        await api("PUT", "planilha/dados/" + i, linha);
+        try { await api("PUT", "planilhas/" + diaOperacional() + "/dados/" + i, linha); } catch (e) {}   // histórico
       }
       catch (err) { toast("Não foi possível salvar o status"); }
       return;
@@ -798,7 +855,7 @@
       if (editandoIdx !== null) { toast("Salve ou cancele a edição primeiro"); return; }
       const l = dadosTabela[i];
       if (!l) return;
-      if (!confirm("Excluir a linha " + (i + 1) + " (" + (l.cliente || "sem cliente") + " · " + (l.chassi || "sem chassi") + ")?")) return;
+      if (!(await perguntar((l.cliente || "Sem cliente") + " · " + (l.chassi || "sem chassi"), { titulo: "Excluir a linha " + (i + 1) + "?", ok: "Excluir", perigo: true }))) return;
       const nova = copiaDaLista();
       nova.splice(i, 1);
       if (!(await persistir(nova))) return;
@@ -839,42 +896,221 @@
     try {
       dia = diaOperacional();
       const agora = Date.now();
-      const reg = { nome: nome, ts: agora, detalhe: detalhe || "Apenas check-in" };
-      const res = await api("POST", "showroom/" + dia, reg);
-      idas.push({ id: res && res.name, ...reg }); temIdas = true;
-      toast(nome + " registrado"); gravarCache(); render();
+      await api("POST", "showroom/" + dia, { nome: nome, ts: agora, detalhe: detalhe || "Apenas check-in" });
+      toast(nome + " registrado");
+      await carregar();
     } catch (e) { erroIda = e.message; render(); }
     ocupado = false;
   }
   
   async function excluirIda(id) {
-    if (!confirm("Excluir esta ida?")) return;
-    try { await api("DELETE", "showroom/" + dia + "/" + id); idas = idas.filter((x) => x.id !== id); toast("Excluído"); gravarCache(); render(); } 
+    if (!(await perguntar("Essa ida ao showroom será removida.", { titulo: "Excluir esta ida?", ok: "Excluir", perigo: true }))) return;
+    try { await api("DELETE", "showroom/" + dia + "/" + id); toast("Excluído"); await carregar(); } 
     catch (e) { erroIda = e.message; render(); }
   }
 
   async function registrarFalta(nome, btn) {
     if (ocupado) return;
-    if (!confirm("Registrar falta para " + nome + "?")) return;
+    if (!(await perguntar(nome + " ficará fora da fila do próximo a lavar hoje.", { titulo: "Registrar falta?", ok: "Registrar falta", perigo: true }))) return;
     ocupado = true; btn.disabled = true;
     try {
       dia = diaOperacional();
       await api("POST", "faltas/" + dia, { nome: nome, ts: Date.now() });
-      faltas.push(nome); toast("Falta registrada"); gravarCache(); render();
+      toast("Falta registrada"); await carregar();
     } catch (e) { toast("Erro."); btn.disabled = false; }
     ocupado = false;
   }
 
   async function excluirCarro(id) {
-    if (!id || !confirm("Excluir este carro?")) return;
-    try { await api("DELETE", "lavagens/" + dia + "/" + id); lista = lista.filter((x) => x.id !== id); toast("Excluído"); gravarCache(); render(); sincronizarPlanilhaComBanco(); } 
+    if (!id || !(await perguntar("O carro será removido do histórico de hoje.", { titulo: "Excluir este carro?", ok: "Excluir", perigo: true }))) return;
+    try { await api("DELETE", "lavagens/" + dia + "/" + id); toast("Excluído"); await carregar(); } 
     catch (e) { erro = e.message; render(); }
+  }
+
+  // ---------- Próximo a lavar ----------
+  // Automático: quem fez MENOS carros hoje (empate: quem lavou há mais tempo; faltosos ficam de fora).
+  // Manual: vale para o próximo carro; assim que uma nova lavagem é registrada, volta ao automático.
+  function proximoAtual() {
+    const cont = {}, ultimo = {};
+    NOMES.forEach((n) => { cont[n] = 0; ultimo[n] = 0; });
+    lista.forEach((r) => {
+      if (cont[r.nome] === undefined) return;
+      cont[r.nome]++;
+      const t = Number(r.ts) || 0;
+      if (t > ultimo[r.nome]) ultimo[r.nome] = t;
+    });
+    if (proximoManual && cont[proximoManual.nome] !== undefined && Number(proximoManual.ts) > ultimoTsLavagem) {
+      return { nome: proximoManual.nome, manual: true, cont };
+    }
+    let cands = NOMES.filter((n) => !faltas.includes(n));
+    if (!cands.length) cands = NOMES.slice();
+    cands.sort((a, b) => cont[a] - cont[b] || ultimo[a] - ultimo[b] || NOMES.indexOf(a) - NOMES.indexOf(b));
+    return { nome: cands[0], manual: false, cont };
+  }
+
+  function textoQuando(info) {
+    if (!info) return "Ainda sem registro";
+    const ms = Number(info.ts);
+    if (!ms) return info.nome;
+    const d = diaOperacionalDe(ms), h = diaOperacional();
+    const [a, m, dd] = h.split("-").map(Number);
+    const ontem = diaOperacionalDe(new Date(a, m - 1, dd - 1, 12).getTime());
+    const quando = d === h ? "hoje" : d === ontem ? "ontem" : d.split("-").reverse().slice(0, 2).join("/");
+    return quando + " às " + hora(ms);
+  }
+
+  // ---------- Janelas de confirmação do próprio site (no lugar de "Esta página diz") ----------
+  function dialogo({ titulo, texto, ok, cancelar, perigo }) {
+    return new Promise((resolve) => {
+      const fundo = document.createElement("div");
+      fundo.className = "modal-fundo dlg-fundo";
+      fundo.innerHTML = `
+        <div class="modal-det dlg" role="alertdialog" aria-modal="true">
+          <h3>${esc(titulo || "Confirmar")}</h3>
+          <p>${esc(texto || "")}</p>
+          <div class="stack">
+            <button type="button" class="big op" id="dlgOk"${perigo ? ' style="background:var(--of)"' : ""}>${esc(ok || "OK")}</button>
+            ${cancelar === null ? "" : `<button type="button" class="big so" id="dlgNao">${esc(cancelar || "Cancelar")}</button>`}
+          </div>
+        </div>`;
+      const abriu = Date.now();
+      const fechar = (v) => { if (Date.now() - abriu < 350) return; fundo.remove(); resolve(v); };
+      fundo.onclick = (e) => { if (e.target === fundo && cancelar !== null) fechar(false); };
+      fundo.querySelector("#dlgOk").onclick = () => fechar(true);
+      const nao = fundo.querySelector("#dlgNao");
+      if (nao) nao.onclick = () => fechar(false);
+      document.body.appendChild(fundo);
+    });
+  }
+  function perguntar(texto, opc) { return dialogo({ texto, ...(opc || {}) }); }
+  function avisar(texto, titulo) { return dialogo({ titulo: titulo || "Atenção", texto, ok: "Entendi", cancelar: null }); }
+
+  function msgBox(e) { return e.message; }
+
+  // Apaga o último registro de um box (caso tenha escolhido o nome errado)
+  async function apagarBox(chave) {
+    if (ocupado) return;
+    const rotulo = chave === "box1" ? "Box 1" : "Box 2";
+    const info = boxInfo[chave];
+    if (!info) return;
+    const ok = await perguntar(info.nome + " · " + textoQuando(info), { titulo: "Apagar o registro do " + rotulo + "?", ok: "Apagar", perigo: true });
+    if (!ok) return;
+    ocupado = true;
+    try {
+      await api("DELETE", "planilha/" + chave);
+      boxInfo[chave] = null; erroBox = ""; boxAberto = null;
+      toast("Registro do " + rotulo + " apagado");
+    } catch (e) { erroBox = msgBox(e); }
+    ocupado = false;
+    if (etapa === "box") renderBox();
+  }
+
+  async function definirProximo(nome) {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      const corpo = { nome: nome, ts: Date.now() };
+      await api("PUT", "planilha/proximo", corpo);
+      proximoManual = corpo; erroBox = "";
+      toast("Próximo a lavar: " + nome);
+    } catch (e) { erroBox = msgBox(e); }
+    ocupado = false;
+    if (etapa === "box") renderBox();
+  }
+
+  async function voltarAoAutomatico() {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      await api("DELETE", "planilha/proximo");
+      proximoManual = null; erroBox = "";
+      toast("Voltou ao automático");
+    } catch (e) { erroBox = msgBox(e); }
+    ocupado = false;
+    if (etapa === "box") renderBox();
+  }
+
+  async function registrarBox(chave, nome) {
+    if (ocupado) return;
+    const rotulo = chave === "box1" ? "Box 1" : "Box 2";
+    const ok = await perguntar(nome + " limpou o " + rotulo + "?", { titulo: "Registrar limpeza do " + rotulo, ok: "Registrar" });
+    if (!ok) return;
+    ocupado = true;
+    try {
+      const corpo = { nome: nome, ts: Date.now() };
+      await api("PUT", "planilha/" + chave, corpo);
+      boxInfo[chave] = corpo; erroBox = ""; boxAberto = null;
+      toast(rotulo + ": " + nome);
+    } catch (e) { erroBox = msgBox(e); }
+    ocupado = false;
+    if (etapa === "box") renderBox();
+  }
+
+  function renderBox() {
+    const v = $("#v");
+    const p = proximoAtual();
+    const botoesProx = NOMES.map((n) => `<button type="button" class="big mini-nome" style="background:${EQUIPE[n]}" data-prox="${n}">${n}${p.nome === n ? " ✔" : ""}${faltas.includes(n) ? "<small>faltou hoje</small>" : ""}</button>`).join("");
+
+    const secaoBox = (chave, rotulo) => {
+      const info = boxInfo[chave];
+      const aberto = boxAberto === chave;
+      const cor = info && EQUIPE[info.nome] ? EQUIPE[info.nome] : "";
+      const nomes = NOMES.map((n) => `<button type="button" class="big mini-nome" style="background:${EQUIPE[n]}" data-box="${chave}" data-nome="${n}">${n}${info && info.nome === n ? " ✔" : ""}</button>`).join("");
+      return `
+      <div class="box-acc${aberto ? " aberto" : ""}"${cor ? ` style="--cor:${cor}"` : ""}>
+        <button type="button" class="box-cab" data-abrir="${chave}" aria-expanded="${aberto}">
+          <span>
+            <span class="t1">${rotulo}</span>
+            <span class="t2">${info ? "Último a limpar: <b>" + esc(info.nome) + "</b> · " + esc(textoQuando(info)) : "Sem registro ainda · toque para registrar"}</span>
+          </span>
+          <span class="seta"></span>
+        </button>
+        ${aberto ? `
+        <div class="box-corpo">
+          <div class="pergunta">Quem limpou o ${rotulo}?</div>
+          <div class="stack duas">${nomes}</div>
+          ${info ? `<button type="button" class="btn-apagar" data-apagar="${chave}">🗑 Apagar registro do ${rotulo}</button>` : ""}
+        </div>` : ""}
+      </div>`;
+    };
+
+    v.innerHTML = `
+      <button class="back" id="voltar">‹ Voltar</button>
+      <div class="topo-tela">
+        <h1>Box e próximo a lavar</h1>
+        <p class="data-destaque">${textoDataDestaque()}<small>Aparece também no painel dos colaboradores</small></p>
+      </div>
+
+      <div class="sec" style="padding: 12px 14px 4px;">
+        <h3>Próximo a lavar</h3>
+        <div class="prox-agora" style="--cor:${EQUIPE[p.nome]}">
+          <div><small>${p.manual ? "Escolhido manualmente" : "Automático · quem fez menos carros hoje"}</small><b>${esc(p.nome)}</b></div>
+        </div>
+        <div class="stack duas">${botoesProx}</div>
+        <button type="button" class="btn-falta" id="proxAuto" style="margin-top:0; border-color: var(--brand); color: var(--brand);" ${p.manual ? "" : "disabled"}>↺ Voltar ao automático</button>
+        <p class="nota-box" style="margin-bottom:12px;">A escolha manual vale para o próximo carro. Quando uma nova lavagem for registrada, volta ao automático.</p>
+      </div>
+
+      ${secaoBox("box1", "Box 1")}
+      ${secaoBox("box2", "Box 2")}
+      ${erroBox ? `<div class="msg err" style="margin-top:12px;">${esc(erroBox)}</div>` : ""}`;
+
+    $("#voltar").onclick = () => { if (!toqueLivre()) return; boxAberto = null; etapa = "inicio"; carregar(); };
+    v.querySelectorAll("[data-prox]").forEach((b) => { b.onclick = () => { if (toqueLivre()) definirProximo(b.dataset.prox); }; });
+    v.querySelectorAll("[data-abrir]").forEach((b) => {
+      b.onclick = () => { if (!toqueLivre()) return; boxAberto = boxAberto === b.dataset.abrir ? null : b.dataset.abrir; renderBox(); };
+    });
+    v.querySelectorAll("[data-box]").forEach((b) => { b.onclick = () => { if (toqueLivre()) registrarBox(b.dataset.box, b.dataset.nome); }; });
+    v.querySelectorAll("[data-apagar]").forEach((b) => { b.onclick = () => { if (toqueLivre()) apagarBox(b.dataset.apagar); }; });
+    const auto = $("#proxAuto");
+    if (auto && !auto.disabled) auto.onclick = () => { if (toqueLivre()) voltarAoAutomatico(); };
   }
 
   function render() {
     if (etapa === "formulario") renderFormulario();
     else if (etapa === "ida") renderIda();
     else if (etapa === "historico") renderHistorico();
+    else if (etapa === "box") renderBox();
     else if (etapa === "colaborador") renderColaborador();
     else renderInicio();
 
@@ -901,6 +1137,7 @@
         ${botoesNomes}
         <button class="big ida" id="botaoIda">Idas no Showroom<small>${temIdas ? idas.length + " hoje" : "…"}</small></button>
         <button class="big hist" id="botaoHist">Histórico de hoje<small>${temLista ? lista.length + " carros" : "…"}</small></button>
+        <button class="big box-btn" id="botaoBox">Box e próximo a lavar<small>${temLista ? "Próximo: " + proximoAtual().nome + (boxInfo.box1 ? " · Box 1: " + boxInfo.box1.nome : "") + (boxInfo.box2 ? " · Box 2: " + boxInfo.box2.nome : "") : "…"}</small></button>
         
         <!-- BOTÃO DA PLANILHA LOGO ABAIXO DO HISTÓRICO -->
         <button class="big planilha-btn visivel" id="botaoPlanilha" style="background:#8b5cf6; color:#fff; box-shadow:none; margin-top:4px;">
@@ -914,6 +1151,7 @@
     });
     $("#botaoIda").onclick = () => { if (!toqueLivre()) return; etapa = "ida"; render(); };
     $("#botaoHist").onclick = () => { if (!toqueLivre()) return; busca = ""; filtroTipo = ""; etapa = "historico"; render(); };
+    $("#botaoBox").onclick = () => { if (!toqueLivre()) return; erroBox = ""; etapa = "box"; render(); };
     $("#botaoPlanilha").onclick = () => { if (toqueLivre()) abrirPlanilha(); };
   }
 
@@ -936,7 +1174,7 @@
       </div>
       ${avisoErro(erro)}`;
 
-    $("#voltar").onclick = () => { if (!toqueLivre()) return; pessoa = null; etapa = "inicio"; render(); atualizarSeVelho(); };
+    $("#voltar").onclick = () => { if (!toqueLivre()) return; pessoa = null; etapa = "inicio"; carregar(); };
     v.querySelectorAll("[data-tipo]").forEach((b) => {
       b.onclick = () => { if (!toqueLivre()) return; tipo = b.dataset.tipo; edit = null; etapa = "formulario"; render(); };
     });
@@ -1063,26 +1301,22 @@
       // O tipo que você tocou é o que fica salvo. Só pergunta antes se o modelo não for da BYD.
       let tipoFinal = tipoEscolhido;
       if (!ehModeloBYD(carro) && tipoFinal !== "outros") {
-        const comoOutros = confirm('O modelo "' + carro + '" não está na lista da BYD.\n\nOK = salvar como "Outros"\nCancelar = manter "' + TIPOS[tipoEscolhido] + '"');
+        const comoOutros = await perguntar('O modelo "' + carro + '" não está na lista da BYD.', { titulo: "Modelo fora da lista", ok: 'Salvar como "Outros"', cancelar: 'Manter "' + TIPOS[tipoEscolhido] + '"' });
         if (comoOutros) tipoFinal = "outros";
       }
 
       $("#salvar").disabled = true;
       const veioDoHistorico = edit && edit.origem === "historico";
       try {
-        const campos = { tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao };
         if (edit) {
-          await api("PATCH", "lavagens/" + dia + "/" + edit.id, campos);
-          const r = lista.find((x) => x.id === edit.id); if (r) Object.assign(r, campos);
+          await api("PATCH", "lavagens/" + dia + "/" + edit.id, { tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao });
         } else {
           dia = diaOperacional();
-          const reg = { nome: pessoa, ...campos, ts: Date.now() };
-          const res = await api("POST", "lavagens/" + dia, reg);
-          lista.push({ id: res && res.name, ...reg }); temLista = true;
+          await api("POST", "lavagens/" + dia, { nome: pessoa, tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao, ts: Date.now() });
         }
         toast("Salvo · " + TIPOS[tipoFinal]);
         edit = null; tipo = null; etapa = veioDoHistorico ? "historico" : "colaborador";
-        atualizadoEm = new Date(); gravarCache(); render(); sincronizarPlanilhaComBanco();
+        await carregar();
       } catch (e) {
         erro = e.message; edit = null; tipo = null; etapa = "colaborador"; render();
       }
@@ -1112,7 +1346,7 @@
       ${avisoErro(erroIda)}
       <div class="sec"><h3>Hoje (${idas.length})</h3>${linhasIdas}</div>`;
 
-    $("#voltar").onclick = () => { if (!toqueLivre()) return; etapa = "inicio"; render(); atualizarSeVelho(); };
+    $("#voltar").onclick = () => { if (!toqueLivre()) return; etapa = "inicio"; carregar(); };
     v.querySelectorAll("[data-nome]").forEach((b) => { b.onclick = () => { if (toqueLivre()) escolherDetalheIda(b.dataset.nome); }; });
     v.querySelectorAll("[data-excluir]").forEach((b) => { b.onclick = () => excluirIda(b.dataset.excluir); });
   }
@@ -1192,7 +1426,7 @@
       ${avisoErro(erro)}
       ${blocos}`;
 
-    $("#voltar").onclick = () => { if (!toqueLivre()) return; busca = ""; filtroTipo = ""; etapa = "inicio"; render(); atualizarSeVelho(); };
+    $("#voltar").onclick = () => { if (!toqueLivre()) return; busca = ""; filtroTipo = ""; etapa = "inicio"; carregar(); };
     const campoBusca = $("#busca");
     campoBusca.addEventListener("input", () => { busca = campoBusca.value; redesenharListaHistorico(v); });
     religarAcoesHistorico(v); religarChipsFiltro(v);
