@@ -1448,5 +1448,90 @@
     carregar();
   });
 </script>
+
+<!-- ============================================================
+     BOTAO "DELL IA NO PAINEL" (v2) - cole este bloco ANTES da tag de fechamento do body.
+     O final do arquivo do site deve ficar assim, nesta ordem:
+         (fim do script do site)  ->  ESTE BLOCO  ->  fecha body  ->  fecha html
+     Nao cole dentro do codigo do site.
+     - Aparece na tela inicial, logo abaixo de "Box e proximo a lavar".
+     - Toque para ativar ou desativar a Dell no site do painel.
+     - Por padrao a IA fica desativada. Este bloco nao contata a Dell.
+     ============================================================ -->
+<style>
+  .big.ia-btn { background: #334155; color: #fff; box-shadow: none; margin-top: 4px; }
+  .big.ia-btn.on { background: #16a34a; }
+</style>
+
+<script>
+(function () {
+  function iniciarBotaoIA() {
+    const IA_ESTADO = "https://controle-de-lavagens-78b2e-default-rtdb.firebaseio.com/planilha/ia.json";
+    let ativa = false, ocupadoIA = false;
+
+    function avisar(msg) { try { if (typeof toast === "function") toast(msg); } catch (e) {} }
+
+    function pintar() {
+      const b = document.getElementById("botaoIA");
+      if (!b) return;
+      b.classList.toggle("on", ativa);
+      b.innerHTML = 'Dell IA no painel<small>' + (ativa ? "Ativada · aparece no painel" : "Desativada · toque para ativar") + '</small>';
+    }
+
+    function inserirBotao() {
+      try {
+        if (document.getElementById("botaoIA")) return;
+        const ref = document.getElementById("botaoBox") || document.getElementById("botaoHist");
+        if (!ref) return;
+        const b = document.createElement("button");
+        b.type = "button"; b.id = "botaoIA"; b.className = "big ia-btn";
+        b.onclick = alternar;
+        ref.insertAdjacentElement("afterend", b);
+        pintar();
+      } catch (e) {}
+    }
+
+    async function ler() {
+      try {
+        const r = await fetch(IA_ESTADO + "?_=" + Date.now(), { cache: "no-store" });
+        if (!r.ok) return;
+        const j = await r.json();
+        ativa = !!(j && j.ativa === true);
+        pintar();
+      } catch (e) {}
+    }
+
+    async function alternar() {
+      try { if (typeof toqueLivre === "function" && !toqueLivre()) return; } catch (e) {}
+      if (ocupadoIA) return;
+      ocupadoIA = true;
+      const novo = !ativa;
+      try {
+        const r = await fetch(IA_ESTADO, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ativa: novo, ts: Date.now() })
+        });
+        if (!r.ok) throw new Error("falhou");
+        ativa = novo; pintar();
+        avisar(novo ? "Dell IA ativada no painel" : "Dell IA desativada");
+      } catch (e) { avisar("Não foi possível alterar a Dell IA"); }
+      ocupadoIA = false;
+    }
+
+    // A tela inicial e redesenhada o tempo todo; reinsere o botao sempre que ele sumir
+    const v = document.getElementById("v");
+    if (v) new MutationObserver(inserirBotao).observe(v, { childList: true, subtree: true });
+    inserirBotao();
+    ler();
+    setInterval(ler, 10000);
+  }
+
+  // Roda so depois que o site terminou de abrir, e um erro aqui nunca afeta o site
+  function seguro() { try { iniciarBotaoIA(); } catch (e) { try { console.warn("Botao Dell IA indisponivel:", e); } catch (_) {} } }
+  if (document.readyState === "complete") setTimeout(seguro, 800);
+  else window.addEventListener("load", function () { setTimeout(seguro, 800); });
+})();
+</script>
+
 </body>
 </html>
