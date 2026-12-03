@@ -267,6 +267,31 @@
   .box-corpo .pergunta { margin: 14px 0 10px; font-size: 17px; font-weight: 700; }
   .btn-apagar { width: 100%; margin-top: 12px; padding: 14px; border: 2px dashed var(--of); border-radius: 12px; background: transparent; color: var(--of); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
   .btn-apagar:active { transform: scale(0.97); }
+
+  /* ===== Fotos de avaria ===== */
+  .avaria-box { background: var(--card); border: 2px dashed var(--line); border-radius: 14px; padding: 14px; }
+  .btn-avaria { width: 100%; min-height: 64px; border: 0; border-radius: 12px; background: #b45309; color: #fff; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; touch-action: manipulation; }
+  .btn-avaria:active { transform: scale(0.97); }
+  .avaria-momento { display: none; gap: 8px; margin-top: 12px; }
+  .avaria-momento.on { display: flex; }
+  .avaria-momento button { flex: 1; padding: 12px 8px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .avaria-momento button.on { border-color: #b45309; background: color-mix(in srgb, #b45309 14%, var(--card)); color: #b45309; }
+  .avaria-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 12px; }
+  .avaria-galeria:empty { display: none; }
+  .foto-av { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 2px solid var(--line); }
+  .foto-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .foto-av button { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(179,56,44,.92); color: #fff; font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer; }
+  .avaria-status { margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--mut); }
+  .avaria-status:empty { display: none; }
+  .avaria-status.erro { color: var(--of); }
+
+  /* ===== Motivo da falta ===== */
+  .dlg { max-height: 92vh; overflow-y: auto; }
+  .motivos-rapidos { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
+  .motivos-rapidos button { border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px; padding: 8px 14px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+  .motivos-rapidos button:active { transform: scale(0.96); background: var(--soft); }
+  .motivo-registrado { background: var(--card); border: 2px solid var(--line); border-left: 8px solid var(--of); border-radius: 12px; padding: 12px 16px; font-size: 17px; color: var(--mut); }
+  .motivo-registrado b { color: var(--ink); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -497,6 +522,9 @@
   // 2. LÓGICA DO PAINEL
   // =========================================
   const DB = "https://controle-de-lavagens-78b2e-default-rtdb.firebaseio.com";
+  // Banco onde ficam as fotos de avaria (em /avarias/, como texto Base64)
+  const AVARIAS_DB = "https://bloqueio-de-cassinos-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const MAX_FOTOS_AVARIA = 12;
   const EQUIPE = { Felipe: "#0f766e", Marcos: "#be185d", Jonathan: "#4338ca", Danilo: "#c2410c" };
   const TIPOS = { novo: "Carro novo", of: "Oficina", teste: "Test drive", show: "Showroom", outros: "Outros" };
   const CORES_TIPO = { novo: "#1b7f4b", of: "#b3382c", teste: "#b86e00", show: "#1f5fbf", outros: "#6b7280" };
@@ -526,7 +554,7 @@
     { nome: "Dourado", cor: "#b8860b" }, { nome: "Rosa",    cor: "#ec4899" }
   ];
 
-  let dia = "", lista = [], idas = [], faltas = [];
+  let dia = "", lista = [], idas = [], faltas = [], motivosFalta = {};
   let pessoa = null, etapa = "inicio", edit = null, tipo = null;
   let erro = "", erroIda = "", carregando = true, ocupado = false;
   let busca = "", filtroTipo = "";
@@ -659,7 +687,7 @@
     dia = diaOperacional();
 
     if (diaDosDados !== dia) {
-      lista = []; idas = []; faltas = [];
+      lista = []; idas = []; faltas = []; motivosFalta = {};
       temLista = false; temIdas = false; atualizadoEm = null; diaDosDados = dia;
     }
 
@@ -690,7 +718,12 @@
 
     try {
       const dados = await pFaltas;
-      if (meu === seqCarga) faltas = Object.values(dados || {}).map(f => f.nome);
+      if (meu === seqCarga) {
+        const registros = Object.values(dados || {}).filter((f) => f && f.nome);
+        faltas = registros.map((f) => f.nome);
+        motivosFalta = {};
+        registros.forEach((f) => { if (f.motivo) motivosFalta[f.nome] = f.motivo; });
+      }
     } catch (e) {}
 
     if (!erro && !erroIda) atualizadoEm = new Date();
@@ -865,6 +898,49 @@
   });
 
   // =========================================
+  // FOTOS DE AVARIA
+  // =========================================
+  // Reduz a foto para no máximo 800 px e comprime (JPEG 70%), como texto Base64
+  function redimensionarImagem(arquivo, larguraMaxima) {
+    larguraMaxima = larguraMaxima || 800;
+    return new Promise((resolve, reject) => {
+      const leitor = new FileReader();
+      leitor.onerror = () => reject(new Error("Não consegui ler a foto."));
+      leitor.onload = (evento) => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Foto inválida."));
+        img.onload = () => {
+          let largura = img.width, altura = img.height;
+          if (largura > larguraMaxima) { altura = Math.round((altura * larguraMaxima) / largura); largura = larguraMaxima; }
+          const canvas = document.createElement("canvas");
+          canvas.width = largura; canvas.height = altura;
+          canvas.getContext("2d").drawImage(img, 0, 0, largura, altura);
+          const base64 = canvas.toDataURL("image/jpeg", 0.7);
+          if (base64.length < 100) reject(new Error("Foto vazia.")); else resolve(base64);
+        };
+        img.src = evento.target.result;
+      };
+      leitor.readAsDataURL(arquivo);
+    });
+  }
+
+  // Grava o registro de avaria com as fotos. O mesmo código (idAvaria) sempre sobrescreve o mesmo registro,
+  // então tentar de novo nunca duplica as fotos.
+  async function enviarAvaria(idAvaria, base, extras) {
+    const url = AVARIAS_DB + "/avarias/" + idAvaria + ".json";
+    async function colocar(corpo) {
+      try {
+        return await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+      } catch (e) { throw new Error("Sem conexão com o banco das avarias."); }
+    }
+    let r = await colocar({ ...base, ...extras });
+    // Se as regras do banco só aceitarem os campos básicos, tenta de novo só com eles
+    if (r.status === 400 || r.status === 401 || r.status === 403) r = await colocar(base);
+    if (r.status === 401 || r.status === 403) throw new Error("O banco das avarias recusou a gravação. Confira as regras do Firebase.");
+    if (!r.ok) throw new Error("Erro do banco das avarias (" + r.status + ").");
+  }
+
+  // =========================================
   // 4. RENDERIZAÇÃO DO PAINEL
   // =========================================
   function escolherDetalheIda(nome) {
@@ -911,11 +987,12 @@
 
   async function registrarFalta(nome, btn) {
     if (ocupado) return;
-    if (!(await perguntar(nome + " ficará fora da fila do próximo a lavar hoje.", { titulo: "Registrar falta?", ok: "Registrar falta", perigo: true }))) return;
+    const motivo = await pedirMotivoFalta(nome);
+    if (motivo === null) return;
     ocupado = true; btn.disabled = true;
     try {
       dia = diaOperacional();
-      await api("POST", "faltas/" + dia, { nome: nome, ts: Date.now() });
+      await api("POST", "faltas/" + dia, motivo ? { nome: nome, ts: Date.now(), motivo: motivo } : { nome: nome, ts: Date.now() });
       toast("Falta registrada"); await carregar();
     } catch (e) { toast("Erro."); btn.disabled = false; }
     ocupado = false;
@@ -984,6 +1061,37 @@
   }
   function perguntar(texto, opc) { return dialogo({ texto, ...(opc || {}) }); }
   function avisar(texto, titulo) { return dialogo({ titulo: titulo || "Atenção", texto, ok: "Entendi", cancelar: null }); }
+
+  // Janela da falta: pergunta o motivo. Devolve null se cancelou, ou o texto (pode ser vazio).
+  function pedirMotivoFalta(nome) {
+    return new Promise((resolve) => {
+      const sugestoes = ["Doença / atestado", "Problema pessoal", "Problema de transporte", "Folga combinada", "Não avisou"];
+      const fundo = document.createElement("div");
+      fundo.className = "modal-fundo dlg-fundo";
+      fundo.innerHTML = `
+        <div class="modal-det dlg" role="alertdialog" aria-modal="true">
+          <h3>Registrar falta de ${esc(nome)}?</h3>
+          <p>${esc(nome)} ficará fora da fila do próximo a lavar hoje.</p>
+          <label class="rotulo" for="motivoFalta" style="margin-top:0">Motivo da falta (opcional)</label>
+          <input id="motivoFalta" class="obs" type="text" maxlength="200" placeholder="Escreva o motivo…" autocomplete="off">
+          <div class="motivos-rapidos">${sugestoes.map((m) => `<button type="button" data-m="${esc(m)}">${esc(m)}</button>`).join("")}</div>
+          <div class="stack">
+            <button type="button" class="big op" id="motOk" style="background:var(--of)">Registrar falta</button>
+            <button type="button" class="big so" id="motNao">Cancelar</button>
+          </div>
+        </div>`;
+      const abriu = Date.now();
+      const campo = fundo.querySelector("#motivoFalta");
+      const fechar = (valor) => { if (Date.now() - abriu < 350) return; fundo.remove(); resolve(valor); };
+      fundo.onclick = (e) => { if (e.target === fundo) fechar(null); };
+      fundo.querySelector("#motNao").onclick = () => fechar(null);
+      fundo.querySelector("#motOk").onclick = () => fechar(campo.value.trim());
+      campo.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); fechar(campo.value.trim()); } });
+      fundo.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { campo.value = b.dataset.m; campo.focus(); }; });
+      document.body.appendChild(fundo);
+      setTimeout(() => campo.focus(), 380);
+    });
+  }
 
   function msgBox(e) { return e.message; }
 
@@ -1171,6 +1279,7 @@
         <button class="btn-falta" id="btnFalta" data-nome="${pessoa}" ${faltouHoje ? "disabled" : ""}>
           ${faltouHoje ? "✔ Falta já registrada" : "✖ Registrar falta hoje"}
         </button>
+        ${faltouHoje ? `<div class="motivo-registrado">Motivo: <b>${esc(motivosFalta[pessoa] || "não informado")}</b></div>` : ""}
       </div>
       ${avisoErro(erro)}`;
 
@@ -1208,6 +1317,17 @@
       <div id="blocoMarcadores"></div>
       <label class="rotulo" for="observacao">Observação (opcional)</label>
       <input id="observacao" class="obs" type="text" placeholder="Ex: Película, polimento, detalhes..." autocomplete="off" spellcheck="false">
+      <label class="rotulo">Foto de avaria (opcional)</label>
+      <div class="avaria-box">
+        <input id="avariaCamera" type="file" accept="image/*" capture="environment" multiple style="display:none">
+        <button type="button" class="btn-avaria" id="avariaTirar">📷 Tirar foto da avaria</button>
+        <div class="avaria-momento" id="avariaMomento">
+          <button type="button" data-momento="entrada" class="on">Antes da lavagem</button>
+          <button type="button" data-momento="saida">Depois da lavagem</button>
+        </div>
+        <div class="avaria-galeria" id="avariaGaleria"></div>
+        <div class="avaria-status" id="avariaStatus"></div>
+      </div>
       <button class="save" id="salvar">Salvar</button>`;
 
     const campoCarro = $("#carro"), campoPlaca = $("#placa"), campoObs = $("#observacao"), caixaSug = $("#sugestoes"), caixaCores = $("#cores"), blocoMarcadores = $("#blocoMarcadores");
@@ -1215,6 +1335,43 @@
     let corSelecionada = edit ? (edit.cor || "") : "";
     let pelicula = edit ? !!edit.pelicula : false, polimento = edit ? !!edit.polimento : false, foraListagem = edit ? !!edit.foraListagem : false, substituido = edit ? !!edit.substituido : false;
     const tipoEscolhido = tipoAtual;
+
+    // ---- Fotos de avaria ----
+    let fotosAvaria = [], momentoAvaria = "entrada";
+    const sessaoAvaria = Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    const camAvaria = $("#avariaCamera"), galeriaAvaria = $("#avariaGaleria"), statusAvaria = $("#avariaStatus"), blocoMomento = $("#avariaMomento");
+
+    function renderAvaria() {
+      galeriaAvaria.innerHTML = fotosAvaria.map((f, i) => `<div class="foto-av"><img src="${f}" alt="Avaria ${i + 1}"><button type="button" data-remover="${i}" aria-label="Remover foto">×</button></div>`).join("");
+      galeriaAvaria.querySelectorAll("[data-remover]").forEach((b) => {
+        b.onclick = () => { fotosAvaria.splice(Number(b.dataset.remover), 1); renderAvaria(); };
+      });
+      blocoMomento.classList.toggle("on", fotosAvaria.length > 0);
+      blocoMomento.querySelectorAll("[data-momento]").forEach((b) => b.classList.toggle("on", b.dataset.momento === momentoAvaria));
+      statusAvaria.className = "avaria-status";
+      statusAvaria.textContent = fotosAvaria.length
+        ? fotosAvaria.length + (fotosAvaria.length === 1 ? " foto pronta" : " fotos prontas") + " · serão salvas junto com o registro"
+        : "";
+    }
+    blocoMomento.querySelectorAll("[data-momento]").forEach((b) => {
+      b.onclick = () => { momentoAvaria = b.dataset.momento; renderAvaria(); };
+    });
+    $("#avariaTirar").onclick = () => camAvaria.click();
+    camAvaria.addEventListener("change", async () => {
+      const arquivos = Array.from(camAvaria.files || []);
+      camAvaria.value = "";
+      if (!arquivos.length) return;
+      statusAvaria.className = "avaria-status"; statusAvaria.textContent = "Processando as fotos…";
+      let falhou = false;
+      for (const arq of arquivos) {
+        if (fotosAvaria.length >= MAX_FOTOS_AVARIA) { toast("Máximo de " + MAX_FOTOS_AVARIA + " fotos por registro"); break; }
+        try { fotosAvaria.push(await redimensionarImagem(arq, 800)); renderAvaria(); }
+        catch (e) { falhou = true; }
+      }
+      renderAvaria();
+      if (falhou) { statusAvaria.className = "avaria-status erro"; statusAvaria.textContent = "Não foi possível ler uma das fotos."; }
+    });
+    renderAvaria();
 
     function renderMarcadores() {
       if (tipoEscolhido !== "novo") { blocoMarcadores.innerHTML = ""; return; }
@@ -1307,14 +1464,41 @@
 
       $("#salvar").disabled = true;
       const veioDoHistorico = edit && edit.origem === "historico";
+
+      // Fotos de avaria: vão para o banco das avarias antes de o registro ser salvo.
+      // Se o envio falhar, o registro NÃO é salvo e dá para tentar de novo sem duplicar nada.
+      let extraAvaria = {};
+      if (fotosAvaria.length) {
+        $("#salvar").textContent = "Enviando fotos…";
+        const placaLimpa = placa.replace(/[^A-Z0-9]/g, "") || "SEMPLACA";
+        const idAvaria = "avaria_" + placaLimpa + "_" + sessaoAvaria;
+        const agora = Date.now();
+        const base = {
+          placaVeiculo: placa,
+          nomeLavador: pessoa,
+          tipo: momentoAvaria === "saida" ? "Saída (Depois da Lavagem)" : "Entrada (Antes da Lavagem)",
+          timestamp: agora,
+          dataHora: new Date(agora).toLocaleString("pt-BR", { timeZone: FUSO }),
+          fotos: fotosAvaria
+        };
+        const extras = { carro, cor: corSelecionada, servico: TIPOS[tipoFinal] || tipoFinal, observacao, origem: "controle-lavagem", dia: diaOperacional() };
+        try {
+          await enviarAvaria(idAvaria, base, extras);
+          extraAvaria = { comAvaria: true, avariaId: idAvaria };
+        } catch (e) {
+          $("#salvar").disabled = false; $("#salvar").textContent = "Salvar";
+          await avisar(e.message + "\n\nO registro ainda NÃO foi salvo. Toque em Salvar para tentar de novo.", "Fotos não enviadas");
+          return;
+        }
+      }
       try {
         if (edit) {
-          await api("PATCH", "lavagens/" + dia + "/" + edit.id, { tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao });
+          await api("PATCH", "lavagens/" + dia + "/" + edit.id, { tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao, ...extraAvaria });
         } else {
           dia = diaOperacional();
-          await api("POST", "lavagens/" + dia, { nome: pessoa, tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao, ts: Date.now() });
+          await api("POST", "lavagens/" + dia, { nome: pessoa, tipo: tipoFinal, carro, placa, cor: corSelecionada, pelicula: (tipoFinal==="novo"&&pelicula), polimento: (tipoFinal==="novo"&&polimento), foraListagem: (tipoFinal==="novo"&&foraListagem), substituido: (tipoFinal==="novo"&&substituido), observacao, ts: Date.now(), ...extraAvaria });
         }
-        toast("Salvo · " + TIPOS[tipoFinal]);
+        toast("Salvo · " + TIPOS[tipoFinal] + (extraAvaria.comAvaria ? " · fotos da avaria enviadas" : ""));
         edit = null; tipo = null; etapa = veioDoHistorico ? "historico" : "colaborador";
         await carregar();
       } catch (e) {
@@ -1363,6 +1547,7 @@
             if (r.polimento) marcas.push(`<span class="marca pol">Para polimento</span>`);
             if (r.foraListagem) marcas.push(`<span class="marca fora">Fora da listagem</span>`);
             if (r.substituido) marcas.push(`<span class="marca subs">Substituído</span>`);
+            if (r.comAvaria) marcas.push(`<span class="marca fora">📷 Avaria</span>`);
             if (r.observacao) marcas.push(`<span class="marca obs">${esc(r.observacao)}</span>`);
             return `
               <div class="carro-linha">
